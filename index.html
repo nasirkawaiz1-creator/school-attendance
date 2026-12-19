@@ -1,113 +1,181 @@
 <!DOCTYPE html>
 <html lang="ur" dir="rtl">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>School Attendance Kiosk & QR Card - V3 Fixed</title>
-<style>
-:root{--bg:#f4f6fb;--card:#fff;--primary:#0f4c81;--accent:#0ea5e9;--ok:#15803d;--err:#b91c1c;--border:#dbe3ee;--text:#0f172a;--muted:#475569}
-[data-theme="green"]{--primary:#166534;--accent:#16a34a}
-[data-theme="purple"]{--primary:#6b21a8;--accent:#9333ea}
-[data-theme="orange"]{--primary:#9a3412;--accent:#ea580c}
-[data-theme="dark"]{--bg:#0f172a;--card:#1e293b;--primary:#38bdf8;--accent:#0ea5e9;--border:#334155;--text:#f8fafc;--muted:#cbd5e1}
-*{box-sizing:border-box}
-body{margin:0;font-family:"Segoe UI",Tahoma,Arial,sans-serif;background:var(--bg);color:var(--text);padding:14px}
-.wrap{max-width:1120px;margin:0 auto}
-.top{background:linear-gradient(135deg,var(--primary),#1e3a8a);color:#fff;padding:18px 20px;border-radius:14px;display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px}
-.top h1{margin:0;font-size:21px}.top p{margin:4px 0 0;opacity:.92;font-size:13px}
-.badge{background:rgba(255,255,255,.18);padding:6px 12px;border-radius:999px;font-size:12px;direction:ltr}
-.bar{margin-top:12px;background:var(--card);border:1px solid var(--border);border-radius:14px;padding:14px;display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;align-items:end}
-.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:14px;margin-top:14px}
-.card{background:var(--card);border:1px solid var(--border);border-radius:14px;padding:16px}
-.card h2{margin:0 0 10px;font-size:16px;color:var(--primary)}
-label{display:block;font-size:13px;color:var(--muted);margin-top:8px}.bar label{margin-top:0}
-input,select{width:100%;padding:10px 12px;margin-top:4px;border:1px solid var(--border);border-radius:10px;font-size:14px;background:#fff;color:#111}
-.ltr{direction:ltr;text-align:left}
-.btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-button{border:0;border-radius:10px;padding:10px 14px;font-size:14px;font-weight:600;cursor:pointer}
-.btn-primary{background:var(--primary);color:#fff}.btn-accent{background:var(--accent);color:#fff}.btn-ok{background:var(--ok);color:#fff}.btn-danger{background:var(--err);color:#fff}.btn-ghost{background:#e2e8f0;color:#111}
-.kiosk-card{margin-top:12px;border:2px solid var(--primary);border-radius:14px;padding:14px;background:#f8fafc;display:flex;gap:14px;align-items:center}
-.qr-card{margin-top:12px;border:2px dashed var(--primary);border-radius:14px;padding:14px;background:#f8fafc;display:flex;justify-content:space-between;align-items:center;gap:12px}
-.qr-box{width:112px;height:112px;background:#fff;border:1px solid var(--border);border-radius:10px;display:flex;align-items:center;justify-content:center;flex-shrink:0}
-.photo-lg{width:82px;height:82px;border-radius:12px;object-fit:cover;border:2px solid var(--primary);background:#e2e8f0;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;color:var(--primary);flex-shrink:0}
-.status-box{margin-top:10px;padding:10px 12px;border-radius:10px;font-size:13px;background:#f1f5f9;border:1px solid var(--border);white-space:pre-wrap;direction:ltr;text-align:left;color:#111}
-.warn-box{margin-top:10px;padding:10px 12px;border-radius:10px;font-size:13px;font-weight:700;display:none;background:#fef2f2;color:var(--err);border:1px solid #fca5a5}
-table{width:100%;border-collapse:collapse;margin-top:10px;font-size:13px}
-th,td{border-bottom:1px solid var(--border);padding:9px 8px;text-align:right;vertical-align:middle}
-th{background:#f8fafc;color:var(--muted)}
-.row-photo{width:36px;height:36px;border-radius:8px;object-fit:cover;border:1px solid var(--border)}
-#reader{margin-top:10px;border-radius:12px;overflow:hidden;display:none;min-height:240px;background:#000}
-.check-row{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:var(--muted)}
-.check-row input{width:auto;margin:0}
-@media print{body *{visibility:hidden}#printableCard,#printableCard *{visibility:visible}#printableCard{position:fixed;left:24px;top:24px;width:350px;border:2px solid #0f4c81}}
-</style>
-<script src="https://unpkg.com/html5-qrcode"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>School Attendance QR Scanner — 360 Analyze</title>
+  <style>
+    :root {
+      --bg: #eef2ff; --card: #ffffff; --primary: #312e81; --accent: #0d9488;
+      --ok: #059669; --err: #e11d48; --warn: #d97706; --border: #c7d2fe;
+      --text: #0f172a; --muted: #475569;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: "Segoe UI", Tahoma, Arial, sans-serif; background: var(--bg); color: var(--text); padding: 14px; }
+    .wrap { max-width: 1120px; margin: 0 auto; }
+    .top {
+      background: linear-gradient(135deg, #312e81, #0f766e); color: #fff; padding: 18px 20px;
+      border-radius: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
+    }
+    .top h1 { margin: 0; font-size: 21px; }
+    .top p { margin: 4px 0 0; opacity: 0.94; font-size: 13px; }
+    .badge { background: rgba(255,255,255,0.2); padding: 6px 12px; border-radius: 999px; font-size: 12px; direction: ltr; }
+    .bar {
+      margin-top: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; align-items: end;
+    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; margin-top: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    .card h2 { margin: 0 0 10px; font-size: 16px; color: var(--primary); }
+    label { display: block; font-size: 13px; color: var(--muted); margin-top: 8px; }
+    .bar label { margin-top: 0; }
+    input, select { width: 100%; padding: 10px 12px; margin-top: 4px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; background: #fff; }
+    .ltr { direction: ltr; text-align: left; }
+    .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    button { border: 0; border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 600; cursor: pointer; transition: transform 0.08s ease; }
+    button:active { transform: scale(0.98); }
+    .btn-primary { background: #4f46e5; color: #fff; }
+    .btn-accent { background: #0d9488; color: #fff; }
+    .btn-ok { background: #059669; color: #fff; }
+    .btn-danger { background: #e11d48; color: #fff; }
+    .btn-warn { background: #d97706; color: #fff; }
+    .btn-ghost { background: #e0e7ff; color: #1e1b4b; }
+    .kiosk-card {
+      margin-top: 12px; border: 2px solid #0d9488; border-radius: 14px; padding: 14px;
+      background: linear-gradient(135deg, #f0fdfa, #eef2ff); display: flex; gap: 14px; align-items: center;
+    }
+    .qr-card {
+      margin-top: 12px; border: 2px dashed #4f46e5; border-radius: 14px; padding: 14px;
+      background: linear-gradient(135deg, #eef2ff, #fef3c7); display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      cursor: pointer;
+    }
+    .qr-box {
+      width: 112px; height: 112px; background: #fff; border: 2px solid #312e81;
+      border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .photo-lg {
+      width: 82px; height: 82px; border-radius: 12px; object-fit: cover; border: 2px solid #4f46e5;
+      background: #e0e7ff; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; color: #312e81; flex-shrink: 0;
+    }
+    .status-box { margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13px; background: #0f172a; color: #a7f3d0; border: 1px solid #334155; white-space: pre-wrap; direction: ltr; text-align: left; }
+    .warn-box { margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; display: none; background: #fff1f2; color: #be123c; border: 1px solid #fda4af; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 9px 8px; text-align: right; vertical-align: middle; }
+    th { background: #eef2ff; color: #312e81; }
+    .row-photo { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); }
+    #reader { margin-top: 10px; border-radius: 12px; overflow: hidden; display: none; min-height: 240px; background: #090d16; border: 3px solid #0d9488; }
+    .check-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--muted); }
+    .check-row input { width: auto; margin: 0; }
+    @media print {
+      body * { visibility: hidden; }
+      #printableCard, #printableCard * { visibility: visible; }
+      #printableCard { position: fixed; left: 24px; top: 24px; width: 350px; border: 2px solid #312e81; }
+    }
+  </style>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
-<div class="wrap">
-<div class="top"><div><h1>اسکول حاضری کیوسک (QR Card + Scanner) - V3</h1><p id="banner">مقام: Playground Gate | کلاس: Nursery - A | ٹیچر: Ms. Ayesha</p></div><div class="badge">Live Ready - Fixed</div></div>
-<div class="bar">
-<div><label>تھیم / کلر بدلیں</label><select id="themeSelect" onchange="changeTheme(this.value)"><option value="blue">نیلا - Blue</option><option value="green">سبز - Green</option><option value="purple">جامنی - Purple</option><option value="orange">اورنجی - Orange</option><option value="dark">کالا - Dark</option></select></div>
-<div><label>اسکیننگ مقام (Location)</label><select id="locationSelect" onchange="saveMeta()"><option value="Playground Gate">Playground Gate</option><option value="Main Assembly">Main Assembly</option><option value="Classroom Desk">Classroom Desk</option></select></div>
-<div><label>کلاس / ٹیچر منتخب کریں</label><select id="classSelect" onchange="onClassChange()"></select></div>
-<div><label>نئی کلاس + ٹیچر + PIN</label><div style="display:flex;gap:6px;"><input id="newClass" placeholder="1st - A" /><input id="newTeacher" placeholder="Sir Bilal" /><input id="newPin" class="ltr" placeholder="3033" style="max-width:78px;" /></div></div>
-<div><button class="btn-primary" style="width:100%;" onclick="addClass()">+ نئی کلاس شامل کریں</button></div>
-</div>
-<div class="grid">
-<div class="card"><h2>1. ٹرائی پوڈ کیمرہ اسکین</h2><label>ٹیچر PIN</label><input id="pin" class="ltr" value="1011" /><label>Student ID</label><input id="studentId" class="ltr" value="NUR-A-101" oninput="renderPreview();generateQrCard();" /><label>Cooldown (منٹ)</label><input id="cooldown" class="ltr" type="number" value="30" min="1" max="720" /><label class="check-row"><input id="kioskLoop" type="checkbox" checked /> اسکین کے بعد کیمرہ اگلے طالب علم کے لیے تیار رکھیں</label><div class="btns"><button class="btn-accent" onclick="startKiosk()">کیوسک کیمرہ شروع کریں</button><button class="btn-ghost" onclick="stopKiosk()">کیمرہ روکیں</button><button class="btn-ok" onclick="recordScan(document.getElementById('studentId').value.trim())">دستی اسکین / حاضری</button><button class="btn-danger" onclick="recordScan(document.getElementById('studentId').value.trim(),'9999')">403 ٹیسٹ</button></div><div id="warnBox" class="warn-box"></div><div id="reader"></div><div class="kiosk-card"><div id="previewPhoto" class="photo-lg">SA</div><div><div id="previewName" style="font-size:19px;font-weight:700;">سعد احمد</div><div id="previewMeta" style="font-size:13px;color:#475569;">NUR-A-101 • Nursery - A • Ms. Ayesha</div><div id="previewTime" style="font-size:12px;color:#0f4c81;margin-top:4px;">انتظارِ اسکین...</div></div></div><div id="apiBox" class="status-box">Ready for demo...</div></div>
-<div class="card"><h2>2. طالب علم رجسٹریشن اور QR کارڈ</h2><label>طالب علم ID</label><input id="regId" class="ltr" placeholder="NUR-A-102" /><label>نام</label><input id="regName" placeholder="مریم نور" /><label>تصویر</label><input id="regPhoto" type="file" accept="image/*" capture="environment" /><div class="btns"><button class="btn-primary" onclick="saveStudent()">سیو + QR کارڈ بنائیں</button><button class="btn-ghost" onclick="generateQrCard()">موجودہ ID کا QR بنائیں</button><button class="btn-ghost" onclick="window.print()">کارڈ پرنٹ کریں</button></div><div id="printableCard" class="qr-card"><div style="display:flex;gap:10px;align-items:center;"><div id="cardPhoto" class="photo-lg" style="width:60px;height:60px;font-size:18px;">SA</div><div><div id="cardName" style="font-weight:700;font-size:16px;">سعد احمد</div><div id="cardMeta" style="font-size:12px;color:#475569;">NUR-A-101 • Nursery - A</div><div id="cardTeacher" style="font-size:11px;color:#0f4c81;margin-top:3px;">Teacher: Ms. Ayesha</div></div></div><div id="qrBox" class="qr-box"></div></div></div>
-</div>
-<div class="card" style="margin-top:14px;"><h2>3. بیک اینڈ حاضری لاگ</h2><div class="btns"><button class="btn-ghost" onclick="clearLogs()">اس کلاس کا لاگ صاف کریں</button></div><table><thead><tr><th>فوٹو</th><th>وقت</th><th>مقام</th><th>ID</th><th>طالب علم</th><th>کلاس</th><th>ٹیچر</th><th>اسٹیٹس</th><th>سرور</th></tr></thead><tbody id="logBody"></tbody></table></div>
-</div>
-<script>
-const WEBHOOK_URL="https://primary-production-34a63.up.railway.app/webhook/school-submit";
-const DEVICE_ID="KIOSK-"+(localStorage.getItem("kiosk_dev_id")||(()=>{const v=Math.random().toString(36).slice(2,7).toUpperCase();localStorage.setItem("kiosk_dev_id",v);return v})());
-let scanner=null,running=false,lastScanCode="",lastScanAt=0;
-const DEFAULT_CLASSES=[{id:"nursery-a",className:"Nursery - A",teacher:"Ms. Ayesha",pin:"1011",students:[{id:"NUR-A-101",name:"سعد احمد",photo:""}],logs:[]},{id:"prep-a",className:"Prep - A",teacher:"Ms. Sana",pin:"1022",students:[{id:"PRP-A-101",name:"زویا علی",photo:""}],logs:[]}];
-let state=(()=>{try{const s=JSON.parse(localStorage.getItem("school_kiosk_v2")||"null");return s?.classes?.length?s:{location:"Playground Gate",activeId:"nursery-a",classes:DEFAULT_CLASSES}}catch(_){return{location:"Playground Gate",activeId:"nursery-a",classes:DEFAULT_CLASSES}}})();
-function changeTheme(t){document.documentElement.setAttribute("data-theme",t==="blue"?"":t);localStorage.setItem("kiosk_theme",t);document.getElementById("themeSelect").value=t}
-function loadTheme(){const t=localStorage.getItem("kiosk_theme")||"blue";changeTheme(t)}
-function saveState(){try{localStorage.setItem("school_kiosk_v2",JSON.stringify(state))}catch(_){}}
-function currentClass(){return state.classes.find(c=>c.id===state.activeId)||state.classes[0]}
-function initials(n){return (n||"ST").trim().split(/\s+/).slice(0,2).map(x=>x[0]).join("").toUpperCase()}
-function renderSelects(){document.getElementById("locationSelect").value=state.location||"Playground Gate";const sel=document.getElementById("classSelect");sel.innerHTML=state.classes.map(c=>`<option value="${c.id}" ${c.id===state.activeId?"selected":""}>${c.className} — ${c.teacher}</option>`).join("")}
-function saveMeta(){state.location=document.getElementById("locationSelect").value;saveState();updateBanner()}
-function updateBanner(){const cls=currentClass();document.getElementById("banner").textContent=`مقام: ${state.location} | کلاس: ${cls.className} | ٹیچر: ${cls.teacher} | ${DEVICE_ID}`}
-function onClassChange(){state.activeId=document.getElementById("classSelect").value;const cls=currentClass();document.getElementById("pin").value=cls.pin;document.getElementById("studentId").value=cls.students[0]?.id||"";saveState();updateBanner();renderPreview();generateQrCard();renderLogs()}
-function addClass(){const className=document.getElementById("newClass").value.trim();const teacher=document.getElementById("newTeacher").value.trim()||"Class Teacher";const pin=document.getElementById("newPin").value.trim()||"1099";if(!className)return alert("کلاس کا نام لکھیں۔");const id=className.toLowerCase().replace(/[^a-z0-9]+/g,"-")+"-"+Date.now().toString().slice(-3);state.classes.push({id,className,teacher,pin,students:[],logs:[]});state.activeId=id;document.getElementById("newClass").value="";document.getElementById("newTeacher").value="";document.getElementById("newPin").value="";renderSelects();onClassChange()}
-function findStudent(id){return currentClass().students.find(s=>s.id.toLowerCase()===(id||"").trim().toLowerCase())}
-function renderAvatar(el,st,fallbackText){if(st?.photo){el.innerHTML=`<img src="${st.photo}" alt="${st.name}" style="width:100%;height:100%;object-fit:cover;border-radius:10px;" />`}else{el.textContent=initials(st?.name||fallbackText||"ST")}}
-function renderPreview(timeText=null){const cls=currentClass();const id=document.getElementById("studentId").value.trim();const st=findStudent(id);renderAvatar(document.getElementById("previewPhoto"),st,id);document.getElementById("previewName").textContent=st?.name||"غیر رجسٹرڈ کارڈ";document.getElementById("previewMeta").textContent=`${id||"-"} • ${cls.className} • ${cls.teacher}`;if(timeText)document.getElementById("previewTime").textContent=timeText}
-function generateQrCard(){const cls=currentClass();const id=document.getElementById("studentId").value.trim()||"STU-101";const st=findStudent(id);const name=st?.name||id;document.getElementById("cardName").textContent=name;document.getElementById("cardMeta").textContent=`${id} • ${cls.className}`;document.getElementById("cardTeacher").textContent=`Teacher: ${cls.teacher}`;renderAvatar(document.getElementById("cardPhoto"),st,id);const qrBox=document.getElementById("qrBox");qrBox.innerHTML="";const payload=JSON.stringify({classId:cls.id,className:cls.className,teacher:cls.teacher,studentId:id,name:name});if(window.QRCode){new QRCode(qrBox,{text:payload,width:100,height:100})}else{qrBox.textContent=id}}
-function readFile(file){return new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(file)})}
-async function saveStudent(){const cls=currentClass();const id=document.getElementById("regId").value.trim();const name=document.getElementById("regName").value.trim();const file=document.getElementById("regPhoto").files[0];if(!id||!name)return alert("ID اور نام لازمی ہیں۔");const photo=file?await readFile(file):"";const idx=cls.students.findIndex(s=>s.id.toLowerCase()===id.toLowerCase());const rec={id,name,photo:photo||(idx>=0?cls.students[idx].photo:"")};if(idx>=0)cls.students[idx]=rec;else cls.students.unshift(rec);saveState();document.getElementById("studentId").value=id;document.getElementById("regId").value="";document.getElementById("regName").value="";document.getElementById("regPhoto").value="";renderPreview("طالب علم محفوظ + QR کارڈ تیار");generateQrCard()}
-async function recordScan(studentId,overridePin=null){
-const cls=currentClass();const pin=(overridePin??document.getElementById("pin").value).trim();
-if(!studentId||!pin){alert("Student ID اور PIN لازمی ہیں۔");return}
-// FIX 1: غیر رجسٹرڈ کو روکو
-const st=findStudent(studentId);
-if(!st){const w=document.getElementById("warnBox");w.style.display="block";w.textContent=`غیر رجسٹرڈ کارڈ: ${studentId} اس کلاس میں رجسٹر نہیں ہے۔ حاضری نہیں لگی۔`;document.getElementById("apiBox").textContent="Blocked: Unregistered card";document.getElementById("previewName").textContent="غیر رجسٹرڈ کارڈ";return;}
-// FIX 3: ڈپلیکیٹ کو سیو مت کرو، صرف وارننگ
-const mins=Math.max(1,Number(document.getElementById("cooldown").value||30));const now=Date.now();
-const dup=cls.logs.some(r=>r.id.toLowerCase()===studentId.toLowerCase()&&(now-(r.ts||0))<mins*60000);
-const warnBox=document.getElementById("warnBox");
-if(dup){warnBox.style.display="block";warnBox.textContent=`ڈپلیکیٹ کارڈ وارننگ: ${studentId} پچھلے ${mins} منٹ میں پہلے ہی اسکین ہو چکا ہے۔ دوبارہ سیو نہیں ہوا۔`;document.getElementById("apiBox").textContent="Blocked: Duplicate - not saved";return;}else{warnBox.style.display="none";}
-const isTest=overridePin==="9999";
-const url=`${WEBHOOK_URL}?pin=${encodeURIComponent(pin)}&student_id=${encodeURIComponent(studentId)}&status=Present&class_name=${encodeURIComponent(cls.className)}&teacher=${encodeURIComponent(cls.teacher)}&location=${encodeURIComponent(state.location)}&duplicate=0&device_id=${encodeURIComponent(DEVICE_ID)}`;
-const box=document.getElementById("apiBox");box.textContent="Saving to backend...";
-try{const res=await fetch(url,{method:"GET"});const text=await res.text();box.textContent=`HTTP ${res.status} | ${state.location}\n${text}`;
-// FIX 2: 403 ٹیسٹ کو لاگ میں سیو مت کرو
-if(isTest||res.status===403){box.textContent+=`\n[TEST] Log me save nahi hua - 403 Denied`;return;}
-const time=new Date().toLocaleTimeString("en-PK",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
-cls.logs.unshift({ts:now,time,location:state.location,id:studentId,name:st?.name||"Unlisted",className:cls.className,teacher:cls.teacher,photo:st?.photo||"",status:"Present",server:`HTTP ${res.status}`});
-saveState();renderPreview(`حاضری ریکارڈ: ${time}`);renderLogs();}catch(err){box.textContent="Network/CORS Error: "+err.message}
-}
-async function startKiosk(){if(running)return;if(!window.Html5Qrcode){alert("کیمرہ لائبریری لوڈ نہیں ہوئی۔ پیج ریفریش کریں۔");return}const readerEl=document.getElementById("reader");readerEl.style.display="block";scanner=new Html5Qrcode("reader");const onDecoded=async(decodedText)=>{let code=decodedText.trim();try{const p=JSON.parse(code);if(p.classId&&state.classes.some(c=>c.id===p.classId)){state.activeId=p.classId;renderSelects();updateBanner();document.getElementById("pin").value=currentClass().pin}if(p.studentId)code=p.studentId}catch(_){}const now=Date.now();if(code===lastScanCode&&(now-lastScanAt)<3500)return;lastScanCode=code;lastScanAt=now;document.getElementById("studentId").value=code;renderPreview("اسکین ہو گیا...");generateQrCard();await recordScan(code);if(!document.getElementById("kioskLoop").checked)stopKiosk()};try{const cams=await Html5Qrcode.getCameras();if(!cams||!cams.length)throw new Error("کوئی کیمرہ نہیں ملا۔");const backCam=cams.find(c=>/back|rear|environment/i.test(c.label))||cams[0];await scanner.start(backCam.id,{fps:10,qrbox:220},onDecoded);running=true}catch(e){try{await scanner.start({facingMode:"user"},{fps:10,qrbox:220},onDecoded);running=true}catch(e2){readerEl.style.display="none";alert("کیمرہ نہیں چل سکا — براؤزر کی کیمرہ اجازت چیک کریں: "+e2.message)}}}
-async function stopKiosk(){if(!scanner)return;try{await scanner.stop();await scanner.clear()}catch(_){}document.getElementById("reader").style.display="none";running=false}
-function renderLogs(){const cls=currentClass();const body=document.getElementById("logBody");if(!cls.logs.length){body.innerHTML=`<tr><td colspan="9" style="text-align:center;color:#64748b;">${cls.className} میں ابھی کوئی لاگ نہیں۔</td></tr>`;return}body.innerHTML=cls.logs.map(r=>{const photo=r.photo?`<img class="row-photo" src="${r.photo}" alt="${r.id}" />`:`<div class="photo-lg" style="width:36px;height:36px;font-size:12px;">${initials(r.name)}</div>`;return `<tr><td>${photo}</td><td class="ltr">${r.time}</td><td>${r.location}</td><td class="ltr">${r.id}</td><td>${r.name}</td><td>${r.className}</td><td>${r.teacher}</td><td>${r.status}</td><td class="ltr">${r.server}</td></tr>`}).join("")}
-function clearLogs(){currentClass().logs=[];saveState();renderLogs()}
-loadTheme();renderSelects();onClassChange();
-</script>
-</body>
-</html>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>اسکول حاضری QR سسٹم (QR-Only Scanner)</h1>
+        <p id="banner">مقام: Playground Gate | کلاس: Nursery - A | ٹیچر: Ms. Ayesha</p>
+      </div>
+      <div class="badge">QR-Only Mode</div>
+    </div>
+
+    <div class="bar">
+      <div>
+        <label>اسکیننگ مقام (Location)</label>
+        <select id="locationSelect" onchange="saveMeta()">
+          <option value="Playground Gate">Playground Gate</option>
+          <option value="Main Assembly">Main Assembly</option>
+          <option value="Classroom Desk">Classroom Desk</option>
+        </select>
+      </div>
+      <div>
+        <label>کلاس / ٹیچر منتخب کریں</label>
+        <select id="classSelect" onchange="onClassChange()"></select>
+      </div>
+      <div>
+        <label>نئی کلاس + ٹیچر + PIN</label>
+        <div style="display:flex;gap:6px;">
+          <input id="newClass" placeholder="1st - A" />
+          <input id="newTeacher" placeholder="Sir Bilal" />
+          <input id="newPin" class="ltr" placeholder="3033" style="max-width:78px;" />
+        </div>
+      </div>
+      <div>
+        <button class="btn-primary" style="width:100%;" onclick="addClass()">+ نئی کلاس شامل کریں</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. QR اسکینر (کارڈ سے پہچان اور خودکار اندراج)</h2>
+        <label>ٹیچر PIN</label>
+        <input id="pin" class="ltr" value="1011" />
+        <label>Student ID (دستی یا QR سے)</label>
+        <input id="studentId" class="ltr" value="NUR-A-101" oninput="renderPreview(); generateQrCard();" />
+        <label>Cooldown (منٹ — ڈپلیکیٹ وارننگ)</label>
+        <input id="cooldown" class="ltr" type="number" value="30" min="1" max="720" />
+
+        <label class="check-row">
+          <input id="kioskLoop" type="checkbox" checked />
+          ہر QR اسکین کے بعد اسکینر خود بخود اگلے کارڈ کے لیے تیار رہے
+        </label>
+
+        <div class="btns">
+          <button class="btn-accent" onclick="startQrScanner()">QR اسکین کیمرہ شروع کریں</button>
+          <button class="btn-warn" onclick="stopQrScanner()">QR کیمرہ روکیں</button>
+          <button class="btn-ok" onclick="recordScan(document.getElementById('studentId').value.trim())">دستی QR حاضری</button>
+          <button class="btn-danger" onclick="recordScan(document.getElementById('studentId').value.trim(), '9999')">403 ٹیسٹ</button>
+        </div>
+
+        <div id="warnBox" class="warn-box"></div>
+        <div id="reader"></div>
+
+        <div class="kiosk-card">
+          <div id="previewPhoto" class="photo-lg">SA</div>
+          <div>
+            <div id="previewName" style="font-size:19px;font-weight:700;">سعد احمد</div>
+            <div id="previewMeta" style="font-size:13px;color:#475569;">NUR-A-101 • Nursery - A • Ms. Ayesha</div>
+            <div id="previewTime" style="font-size:12px;color:#0f766e;margin-top:4px;">انتظارِ QR اسکین...</div>
+          </div>
+        </div>
+
+        <div id="apiBox" class="status-box">QR-Only scanner ready...</div>
+      </div>
+
+      <div class="card">
+        <h2>2. طالب علم رجسٹریشن اور QR کارڈ</h2>
+        <label>طالب علم ID</label>
+        <input id="regId" class="ltr" placeholder="NUR-A-102" />
+        <label>نام</label>
+        <input id="regName" placeholder="مریم نور" />
+        <label>تصویر</label>
+        <input id="regPhoto" type="file" accept="image/*" capture="environment" />
+
+        <div class="btns">
+          <button class="btn-primary" onclick="saveStudent()">سیو + QR کارڈ بنائیں</button>
+          <button class="btn-ghost" onclick="generateQrCard()">موجودہ ID کا QR بنائیں</button>
+          <button class="btn-warn" onclick="window.print()">کارڈ پرنٹ کریں</button>
+        </div>
+
+        <div id="printableCard" class="qr-card" onclick="recordScan(document.getElementById('studentId').value.trim())" title="ٹیسٹ کے لیے اس کارڈ پر کلک بھی کر سکتے ہیں">
+          <div style="display:flex;gap:10px;align-items:center;">
+            <div id="cardPhoto" class="photo-lg" style="width:60px;height:60px;font-size:18px;">SA</div>
+            <div>
+              <div id="cardName" style="font-weight:700;font-size:16px;">سعد احمد</div>
+              <div id="cardMeta" style="font-size:12px;color:#475569;">NUR-A-101 • Nursery - A</div>
+              <div id="cardTeacher" style="font-size:11px;color:#312e81;margin-top:3px;">Teacher: Ms. Ayesha</div>
+            </div>
+          </div>
+          <div id="qrBox" class="qr-box"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px;">
+      <h2>3. بیک اینڈ حاضری لاگ (ک
