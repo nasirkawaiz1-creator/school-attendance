@@ -3,15 +3,16 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>School Attendance Portal — Per Teacher & Class</title>
+  <title>School Attendance Portal — Auto Proxy Catch</title>
   <style>
     :root {
       --bg: #f4f6fb; --card: #ffffff; --primary: #0f4c81; --accent: #0ea5e9;
-      --ok: #15803d; --err: #b91c1c; --border: #dbe3ee; --text: #0f172a; --muted: #475569;
+      --ok: #15803d; --warn: #b45309; --err: #b91c1c; --border: #dbe3ee;
+      --text: #0f172a; --muted: #475569;
     }
     * { box-sizing: border-box; }
     body { margin: 0; font-family: "Segoe UI", Tahoma, Arial, sans-serif; background: var(--bg); color: var(--text); padding: 16px; }
-    .wrap { max-width: 1080px; margin: 0 auto; }
+    .wrap { max-width: 1100px; margin: 0 auto; }
     .top {
       background: linear-gradient(135deg, var(--primary), #1e3a8a); color: #fff; padding: 20px;
       border-radius: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
@@ -34,12 +35,11 @@
     button { border: 0; border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-accent { background: var(--accent); color: #fff; }
-    .btn-ok { background: var(--ok); color: #fff; }
     .btn-danger { background: var(--err); color: #fff; }
     .btn-ghost { background: #e2e8f0; color: var(--text); }
     .profile-card { display: flex; gap: 12px; align-items: center; margin-top: 12px; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: #f8fafc; }
     .avatar {
-      width: 70px; height: 70px; border-radius: 12px; object-fit: cover; border: 2px solid var(--primary);
+      width: 72px; height: 72px; border-radius: 12px; object-fit: cover; border: 2px solid var(--primary);
       background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: var(--primary); flex-shrink: 0;
     }
     .qr-card {
@@ -48,12 +48,17 @@
     }
     .qr-box { width: 108px; height: 108px; background: #fff; border: 1px solid var(--border); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
     .status-box { margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13px; background: #f1f5f9; border: 1px solid var(--border); white-space: pre-wrap; direction: ltr; text-align: left; }
-    .check-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--muted); }
-    .check-row input { width: auto; margin: 0; }
+    .alert-banner {
+      margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 700;
+      display: none; border: 1px solid #fca5a5; background: #fef2f2; color: var(--err);
+    }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
     th, td { border-bottom: 1px solid var(--border); padding: 9px 8px; text-align: right; vertical-align: middle; }
     th { background: #f8fafc; color: var(--muted); }
     .row-photo { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); }
+    .tag-ok { color: var(--ok); font-weight: 700; }
+    .tag-err { color: var(--err); font-weight: 700; }
+    .tag-warn { color: var(--warn); font-weight: 700; }
     #reader { margin-top: 10px; border-radius: 10px; overflow: hidden; display: none; }
     @media print {
       body * { visibility: hidden; }
@@ -63,15 +68,16 @@
   </style>
   <script src="https://unpkg.com/html5-qrcode"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/face-api.js@0.22.2/dist/face-api.min.js"></script>
 </head>
 <body>
   <div class="wrap">
     <div class="top">
       <div>
-        <h1>اسکول حاضری پورٹل (ہر ٹیچر و کلاس علیحدہ)</h1>
-        <p id="activeBanner">فعال کلاس: Nursery - A | ٹیچر: Ms. Ayesha — 360 Analyze</p>
+        <h1>اسکول حاضری پورٹل (Zero-Approval Auto Catch)</h1>
+        <p id="activeBanner">فعال کلاس: Nursery - A | ٹیچر: Ms. Ayesha</p>
       </div>
-      <div class="badge">Isolated Class Portals</div>
+      <div class="badge">Auto-Catch: ON</div>
     </div>
 
     <div class="bar">
@@ -97,7 +103,7 @@
 
     <div class="grid">
       <div class="card">
-        <h2>1. اسکینر اور حاضری (صرف اس کلاس کے لیے)</h2>
+        <h2>1. خودکار QR + چہرہ کیچ اسکینر</h2>
         <label>ٹیچر PIN</label>
         <input id="pin" class="ltr" value="1011" />
 
@@ -111,17 +117,19 @@
           <option value="Absent">Absent (غیر حاضر)</option>
         </select>
 
-        <label class="check-row">
-          <input id="autoSend" type="checkbox" checked />
-          اسکین ہوتے ہی خود بخود حاضری بھیج دیں
-        </label>
+        <label>Face Match Threshold (0.40 - 0.80)</label>
+        <input id="matchThreshold" class="ltr" type="number" step="0.05" min="0.4" max="0.85" value="0.58" />
+
+        <label>ڈپلیکیٹ کارڈ لاک (منٹ)</label>
+        <input id="cooldownMins" class="ltr" type="number" value="60" min="1" max="720" />
 
         <div class="btns">
-          <button class="btn-accent" onclick="toggleScanner()">کیمرہ سے QR اسکین کریں</button>
-          <button class="btn-ok" onclick="submitAttendance()">حاضری لگائیں</button>
+          <button class="btn-accent" onclick="toggleScanner()">کیمرہ اسکین شروع کریں</button>
+          <button class="btn-primary" onclick="runAutoCatch(document.getElementById('studentId').value.trim(), null)">دستی Auto-Catch ٹیسٹ</button>
           <button class="btn-danger" onclick="testDenied()">403 بلاک ٹیسٹ</button>
         </div>
 
+        <div id="alertBanner" class="alert-banner"></div>
         <div id="reader"></div>
 
         <div class="profile-card">
@@ -129,11 +137,11 @@
           <div>
             <div id="profileName" style="font-size:16px;font-weight:700;">سعد احمد</div>
             <div id="profileSub" style="font-size:13px;color:#475569;">ID: NUR-A-101 • Nursery - A</div>
-            <div id="profileLast" style="font-size:12px;color:#475569;margin-top:2px;">اسٹیٹس: انتظارِ حاضری</div>
+            <div id="profileLast" style="font-size:12px;color:#475569;margin-top:2px;">اسٹیٹس: خودکار موڈ تیار</div>
           </div>
         </div>
 
-        <div id="apiResponse" class="status-box">Ready for isolated class demo...</div>
+        <div id="apiResponse" class="status-box">No teacher approval needed. Auto-catch evaluates class, duplicate & face match.</div>
       </div>
 
       <div class="card">
@@ -144,7 +152,7 @@
         <label>طالب علم کا نام</label>
         <input id="newName" placeholder="مریم نور" />
 
-        <label>طالب علم کی تصویر (فائل یا کیمرہ)</label>
+        <label>طالب علم کی واضح تصویر (Auto Face Reference)</label>
         <input id="newPhoto" type="file" accept="image/*" capture="environment" />
 
         <div class="btns">
@@ -168,14 +176,14 @@
     </div>
 
     <div class="card" style="margin-top:14px;">
-      <h2>3. اس کلاس کی آج کی حاضری لاگ</h2>
+      <h2>3. خودکار حاضری اور Proxy کیچ لاگ</h2>
       <div class="btns">
         <button class="btn-ghost" onclick="clearLogs()">اس کلاس کا لاگ صاف کریں</button>
       </div>
       <table>
         <thead>
           <tr>
-            <th>فوٹو</th><th>وقت</th><th>ID</th><th>نام / کلاس</th><th>ٹیچر</th><th>اسٹیٹس</th><th>سرور رسپانس</th>
+            <th>فوٹو</th><th>وقت</th><th>ID</th><th>نام / کلاس</th><th>Auto Verdict</th><th>Score</th><th>اسٹیٹس</th><th>سرور</th>
           </tr>
         </thead>
         <tbody id="logBody"></tbody>
@@ -185,8 +193,16 @@
 
   <script>
     const WEBHOOK_URL = "https://primary-production-34a63.up.railway.app/webhook/school-submit";
+    const MODEL_URL = "https://justadudewhohacks.github.io/face-api.js/models";
+    const DEVICE_ID = "DEV-" + (localStorage.getItem("school_device_id") || (() => {
+      const id = Math.random().toString(36).slice(2, 8).toUpperCase();
+      localStorage.setItem("school_device_id", id);
+      return id;
+    })());
+
     let scanner = null;
     let scanning = false;
+    let modelsLoaded = false;
 
     const DEFAULT_CLASSES = [
       { id: "nursery-a", className: "Nursery - A", teacher: "Ms. Ayesha", pin: "1011", students: [{ id: "NUR-A-101", name: "سعد احمد", photo: "" }], logs: [] },
@@ -195,16 +211,15 @@
 
     let state;
     try {
-      const parsed = JSON.parse(localStorage.getItem("school_multi_class_v1") || "null");
+      const parsed = JSON.parse(localStorage.getItem("school_multi_class_v3") || "null");
       state = (parsed && Array.isArray(parsed.classes) && parsed.classes.length)
-        ? parsed
-        : { activeId: "nursery-a", classes: DEFAULT_CLASSES };
+        ? parsed : { activeId: "nursery-a", classes: DEFAULT_CLASSES };
     } catch (_) {
       state = { activeId: "nursery-a", classes: DEFAULT_CLASSES };
     }
 
     function saveState() {
-      try { localStorage.setItem("school_multi_class_v1", JSON.stringify(state)); } catch (_) {}
+      try { localStorage.setItem("school_multi_class_v3", JSON.stringify(state)); } catch (_) {}
     }
 
     function currentClass() {
@@ -222,12 +237,12 @@
       ).join("");
     }
 
-    function applyClassUI(lastStatus = "کلاس فعال ہے") {
+    function applyClassUI(lastStatus = "خودکار موڈ تیار") {
       const cls = currentClass();
       state.activeId = cls.id;
       saveState();
       renderClassSelect();
-      document.getElementById("activeBanner").textContent = `فعال کلاس: ${cls.className} | ٹیچر: ${cls.teacher} — 360 Analyze`;
+      document.getElementById("activeBanner").textContent = `فعال کلاس: ${cls.className} | ٹیچر: ${cls.teacher} | Device: ${DEVICE_ID}`;
       document.getElementById("pin").value = cls.pin;
       document.getElementById("studentId").value = cls.students[0]?.id || "";
       syncAll(lastStatus);
@@ -243,7 +258,7 @@
       const className = document.getElementById("newClassName").value.trim();
       const teacher = document.getElementById("newTeacherName").value.trim() || "Class Teacher";
       const pin = document.getElementById("newTeacherPin").value.trim() || "1099";
-      if (!className) return alert("کلاس کا نام لکھیں (مثلاً Nursery - B)۔");
+      if (!className) return alert("کلاس کا نام لکھیں۔");
       const id = className.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + Date.now().toString().slice(-3);
       state.classes.push({ id, className, teacher, pin, students: [], logs: [] });
       state.activeId = id;
@@ -288,6 +303,17 @@
       else qrBox.textContent = id;
     }
 
+    function isDuplicateScan(studentId) {
+      const cls = currentClass();
+      const mins = Math.max(1, Number(document.getElementById("cooldownMins").value || 60));
+      const now = Date.now();
+      return cls.logs.some(r =>
+        r.id.toLowerCase() === studentId.toLowerCase() &&
+        r.verdict === "AUTO_VERIFIED" &&
+        (now - (r.ts || 0)) < mins * 60 * 1000
+      );
+    }
+
     function syncAll(lastStatusText = null) {
       const cls = currentClass();
       const id = document.getElementById("studentId").value.trim();
@@ -317,32 +343,132 @@
       syncAll("QR کارڈ تیار ہے");
     }
 
-    async function submitAttendance(overridePin = null) {
+    async function ensureFaceModels() {
+      if (modelsLoaded || !window.faceapi) return false;
+      try {
+        await Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri(MODEL_URL),
+          faceapi.nets.faceLandmark68Net.loadFromUri(MODEL_URL),
+          faceapi.nets.faceRecognitionNet.loadFromUri(MODEL_URL)
+        ]);
+        modelsLoaded = true;
+        return true;
+      } catch (_) {
+        return false;
+      }
+    }
+
+    async function computeFaceMatchScore(refDataUrl, liveCanvas) {
+      if (!refDataUrl || !liveCanvas) return { ok: false, score: "NO_REF" };
+      const ready = await ensureFaceModels();
+      if (!ready) return { ok: false, score: "MODEL_ERR" };
+
+      const img = new Image();
+      img.src = refDataUrl;
+      await new Promise(r => { img.onload = r; img.onerror = r; });
+
+      const opts = new faceapi.TinyFaceDetectorOptions();
+      const refDet = await faceapi.detectSingleFace(img, opts).withFaceLandmarks().withFaceDescriptor();
+      const liveDet = await faceapi.detectSingleFace(liveCanvas, opts).withFaceLandmarks().withFaceDescriptor();
+      if (!refDet || !liveDet) return { ok: false, score: "NO_FACE" };
+
+      const dist = faceapi.euclideanDistance(refDet.descriptor, liveDet.descriptor);
+      const similarity = Math.max(0, Math.min(1, 1 - dist));
+      const threshold = Number(document.getElementById("matchThreshold").value || 0.58);
+      return { ok: similarity >= threshold, score: similarity.toFixed(2) };
+    }
+
+    function captureCurrentVideoFrame() {
+      const video = document.querySelector("#reader video");
+      if (!video || !video.videoWidth) return null;
+      const canvas = document.createElement("canvas");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      canvas.getContext("2d").drawImage(video, 0, 0);
+      return canvas;
+    }
+
+    async function runAutoCatch(studentId, liveCanvas, overridePin = null, wrongClassFlag = false) {
       const cls = currentClass();
       const pin = (overridePin ?? document.getElementById("pin").value).trim();
-      const studentId = document.getElementById("studentId").value.trim();
       const status = document.getElementById("attStatus").value;
-      if (!pin || !studentId) return;
-      const student = findStudent(studentId);
-      const url = `${WEBHOOK_URL}?pin=${encodeURIComponent(pin)}&student_id=${encodeURIComponent(studentId)}&status=${encodeURIComponent(status)}&class_name=${encodeURIComponent(cls.className)}&teacher=${encodeURIComponent(cls.teacher)}`;
+      const banner = document.getElementById("alertBanner");
       const box = document.getElementById("apiResponse");
-      box.textContent = "Sending attendance...";
+
+      if (!studentId || !pin) return;
+      const student = findStudent(studentId);
+      const dup = isDuplicateScan(studentId);
+
+      let verdict = "AUTO_VERIFIED";
+      let scoreText = "N/A";
+      let reasons = [];
+
+      if (wrongClassFlag) {
+        verdict = "AUTO_BLOCKED_CLASS";
+        reasons.push("WRONG_CLASS");
+      }
+      if (!student) {
+        verdict = "AUTO_BLOCKED_UNLISTED";
+        reasons.push("NOT_IN_CLASS");
+      }
+      if (dup) {
+        verdict = "AUTO_BLOCKED_DUP";
+        reasons.push("DUPLICATE_SCAN");
+      }
+      if (student && student.photo && liveCanvas) {
+        const match = await computeFaceMatchScore(student.photo, liveCanvas);
+        scoreText = match.score;
+        if (!match.ok) {
+          verdict = "AUTO_BLOCKED_FACE";
+          reasons.push("FACE_MISMATCH:" + match.score);
+        }
+      } else if (student && !student.photo) {
+        verdict = "AUTO_FLAG_NO_PHOTO";
+        reasons.push("MISSING_REF_PHOTO");
+      }
+
+      const time = new Date().toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+      if (verdict.startsWith("AUTO_BLOCKED")) {
+        banner.style.display = "block";
+        banner.textContent = `خودکار کیچ: ${studentId} بلاک کر دیا گیا (${reasons.join(", ")})`;
+        box.textContent = `AUTO_BLOCKED: ${studentId} | ${reasons.join(", ")} | score=${scoreText}`;
+        cls.logs.unshift({
+          ts: Date.now(), time, id: studentId,
+          label: `${student ? student.name : "Unlisted"} (${cls.className})`,
+          verdict, score: scoreText, status: "Blocked", server: "Auto-Catch"
+        });
+        saveState();
+        syncAll(`خودکار بلاک (${time})`);
+        renderLogs();
+        return;
+      }
+
+      banner.style.display = "none";
+      const url = `${WEBHOOK_URL}?pin=${encodeURIComponent(pin)}&student_id=${encodeURIComponent(studentId)}&status=${encodeURIComponent(status)}&class_name=${encodeURIComponent(cls.className)}&teacher=${encodeURIComponent(cls.teacher)}&auto_verdict=${encodeURIComponent(verdict)}&face_score=${encodeURIComponent(scoreText)}&device_id=${encodeURIComponent(DEVICE_ID)}`;
+      box.textContent = "Auto-verifying & sending...";
+
       try {
         const res = await fetch(url, { method: "GET" });
         const text = await res.text();
-        box.textContent = `HTTP ${res.status}\n${text}`;
+        box.textContent = `HTTP ${res.status} | score=${scoreText}\n${text}`;
         const finalStatus = res.status === 403 ? "403 Denied" : status;
-        const time = new Date().toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        cls.logs.unshift({ time, id: studentId, label: `${student ? student.name : "Unlisted"} (${cls.className})`, teacher: cls.teacher, photo: student?.photo || "", status: finalStatus, server: `HTTP ${res.status}` });
+        cls.logs.unshift({
+          ts: Date.now(), time, id: studentId,
+          label: `${student ? student.name : "Unlisted"} (${cls.className})`,
+          verdict, score: scoreText, status: finalStatus, server: `HTTP ${res.status}`
+        });
         saveState();
-        syncAll(`حاضری لگ گئی: ${finalStatus} (${time})`);
+        syncAll(`خودکار حاضری: ${finalStatus} (${time})`);
         renderLogs();
       } catch (err) {
         box.textContent = "Network/CORS Error: " + err.message;
       }
     }
 
-    function testDenied() { submitAttendance("9999"); }
+    function testDenied() {
+      runAutoCatch(document.getElementById("studentId").value.trim(), null, "9999");
+    }
 
     async function toggleScanner() {
       const readerEl = document.getElementById("reader");
@@ -352,22 +478,20 @@
         scanner = new Html5Qrcode("reader");
         try {
           await scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: 230 }, async (decodedText) => {
+            const canvas = captureCurrentVideoFrame();
             let code = decodedText.trim();
-            let shouldAuto = document.getElementById("autoSend").checked;
+            let wrongClass = false;
             try {
               const parsed = JSON.parse(code);
-              if (parsed.classId && state.classes.some(c => c.id === parsed.classId)) {
-                state.activeId = parsed.classId;
-                applyClassUI("کارڈ کی کلاس کھل گئی");
-              }
+              if (parsed.classId && parsed.classId !== currentClass().id) wrongClass = true;
               if (parsed.studentId) code = parsed.studentId;
             } catch (_) {}
             document.getElementById("studentId").value = code;
-            syncAll("QR کارڈ اسکین ہو گیا");
+            syncAll("QR اسکین — Auto-Catch");
             try { await scanner.stop(); await scanner.clear(); } catch (_) {}
             readerEl.style.display = "none";
             scanning = false;
-            if (shouldAuto) submitAttendance();
+            runAutoCatch(code, canvas, null, wrongClass);
           });
           scanning = true;
         } catch (e) {
@@ -385,14 +509,16 @@
       const cls = currentClass();
       const body = document.getElementById("logBody");
       if (!cls.logs.length) {
-        body.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#64748b;">${cls.className} میں ابھی کوئی حاضری ریکارڈ نہیں ہوئی۔</td></tr>`;
+        body.innerHTML = `<tr><td colspan="8" style="text-align:center;color:#64748b;">${cls.className} میں ابھی کوئی لاگ نہیں۔</td></tr>`;
         return;
       }
       body.innerHTML = cls.logs.map(r => {
-        const photoCell = r.photo
-          ? `<img class="row-photo" src="${r.photo}" alt="${r.id}" />`
+        const student = findStudent(r.id);
+        const photoCell = student?.photo
+          ? `<img class="row-photo" src="${student.photo}" alt="${r.id}" />`
           : `<div class="avatar" style="width:36px;height:36px;font-size:12px;">${initials(r.label)}</div>`;
-        return `<tr><td>${photoCell}</td><td class="ltr">${r.time}</td><td class="ltr">${r.id}</td><td>${r.label}</td><td>${r.teacher}</td><td>${r.status}</td><td class="ltr">${r.server}</td></tr>`;
+        const vClass = r.verdict.startsWith("AUTO_BLOCKED") ? "tag-err" : (r.verdict === "AUTO_FLAG_NO_PHOTO" ? "tag-warn" : "tag-ok");
+        return `<tr><td>${photoCell}</td><td class="ltr">${r.time}</td><td class="ltr">${r.id}</td><td>${r.label}</td><td class="${vClass}">${r.verdict}</td><td class="ltr">${r.score}</td><td>${r.status}</td><td class="ltr">${r.server}</td></tr>`;
       }).join("");
     }
 
@@ -402,7 +528,7 @@
       renderLogs();
     }
 
-    applyClassUI("تیار ہے");
+    applyClassUI("خودکار موڈ تیار");
   </script>
 </body>
 </html>
