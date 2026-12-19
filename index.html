@@ -32,8 +32,7 @@
     input, select { width: 100%; padding: 10px 12px; margin-top: 4px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; background: #fff; }
     .ltr { direction: ltr; text-align: left; }
     .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    button { border: 0; border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 600; cursor: pointer; transition: transform 0.08s ease; }
-    button:active { transform: scale(0.98); }
+    button { border: 0; border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
     .btn-primary { background: #4f46e5; color: #fff; }
     .btn-accent { background: #0d9488; color: #fff; }
     .btn-ok { background: #059669; color: #fff; }
@@ -178,4 +177,325 @@
     </div>
 
     <div class="card" style="margin-top:14px;">
-      <h2>3. بیک اینڈ حاضری لاگ (ک
+      <h2>3. بیک اینڈ حاضری لاگ (کلاس، ٹیچر اور مقام کے ساتھ)</h2>
+      <div class="btns">
+        <button class="btn-ghost" onclick="clearLogs()">اس کلاس کا لاگ صاف کریں</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>فوٹو</th><th>وقت</th><th>مقام</th><th>ID</th><th>طالب علم</th><th>کلاس</th><th>ٹیچر</th><th>اسٹیٹس</th><th>سرور</th>
+          </tr>
+        </thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const WEBHOOK_URL = "https://primary-production-34a63.up.railway.app/webhook/school-submit";
+    const DEVICE_ID = "QR-" + (localStorage.getItem("kiosk_dev_id") || (() => {
+      const v = Math.random().toString(36).slice(2, 7).toUpperCase();
+      localStorage.setItem("kiosk_dev_id", v);
+      return v;
+    })());
+
+    let scanner = null;
+    let running = false;
+    let lastScanCode = "";
+    let lastScanAt = 0;
+
+    const DEFAULT_CLASSES = [
+      { id: "nursery-a", className: "Nursery - A", teacher: "Ms. Ayesha", pin: "1011", students: [{ id: "NUR-A-101", name: "سعد احمد", photo: "" }], logs: [] },
+      { id: "prep-a", className: "Prep - A", teacher: "Ms. Sana", pin: "1022", students: [{ id: "PRP-A-101", name: "زویا علی", photo: "" }], logs: [] }
+    ];
+
+    let state = (() => {
+      try {
+        const s = JSON.parse(localStorage.getItem("school_qr_only_v1") || "null");
+        return s?.classes?.length ? s : { location: "Playground Gate", activeId: "nursery-a", classes: DEFAULT_CLASSES };
+      } catch (_) {
+        return { location: "Playground Gate", activeId: "nursery-a", classes: DEFAULT_CLASSES };
+      }
+    })();
+
+    function saveState() {
+      try { localStorage.setItem("school_qr_only_v1", JSON.stringify(state)); } catch (_) {}
+    }
+
+    function currentClass() {
+      return state.classes.find(c => c.id === state.activeId) || state.classes[0];
+    }
+
+    function initials(n) {
+      return (n || "ST").trim().split(/\s+/).slice(0, 2).map(x => x[0]).join("").toUpperCase();
+    }
+
+    function renderSelects() {
+      document.getElementById("locationSelect").value = state.location || "Playground Gate";
+      const sel = document.getElementById("classSelect");
+      sel.innerHTML = state.classes.map(c =>
+        `<option value="${c.id}" ${c.id === state.activeId ? "selected" : ""}>${c.className} — ${c.teacher}</option>`
+      ).join("");
+    }
+
+    function saveMeta() {
+      state.location = document.getElementById("locationSelect").value;
+      saveState();
+      updateBanner();
+    }
+
+    function updateBanner() {
+      const cls = currentClass();
+      document.getElementById("banner").textContent =
+        `مقام: ${state.location} | کلاس: ${cls.className} | ٹیچر: ${cls.teacher} | ${DEVICE_ID}`;
+    }
+
+    function onClassChange() {
+      state.activeId = document.getElementById("classSelect").value;
+      const cls = currentClass();
+      document.getElementById("pin").value = cls.pin;
+      document.getElementById("studentId").value = cls.students[0]?.id || "";
+      saveState();
+      updateBanner();
+      renderPreview();
+      generateQrCard();
+      renderLogs();
+    }
+
+    function addClass() {
+      const className = document.getElementById("newClass").value.trim();
+      const teacher = document.getElementById("newTeacher").value.trim() || "Class Teacher";
+      const pin = document.getElementById("newPin").value.trim() || "1099";
+      if (!className) return alert("کلاس کا نام لکھیں۔");
+      const id = className.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + Date.now().toString().slice(-3);
+      state.classes.push({ id, className, teacher, pin, students: [], logs: [] });
+      state.activeId = id;
+      document.getElementById("newClass").value = "";
+      document.getElementById("newTeacher").value = "";
+      document.getElementById("newPin").value = "";
+      renderSelects();
+      onClassChange();
+    }
+
+    function findStudent(id) {
+      return currentClass().students.find(s => s.id.toLowerCase() === (id || "").trim().toLowerCase());
+    }
+
+    function renderAvatar(el, st, fallbackText) {
+      if (st?.photo) {
+        el.innerHTML = `<img src="${st.photo}" alt="${st.name}" style="width:100%;height:100%;object-fit:cover;border-radius:10px;" />`;
+      } else {
+        el.textContent = initials(st?.name || fallbackText || "ST");
+      }
+    }
+
+    function renderPreview(timeText = null) {
+      const cls = currentClass();
+      const id = document.getElementById("studentId").value.trim();
+      const st = findStudent(id);
+      renderAvatar(document.getElementById("previewPhoto"), st, id);
+      document.getElementById("previewName").textContent = st?.name || "QR کارڈ اسکین کریں";
+      document.getElementById("previewMeta").textContent = `${id || "-"} • ${cls.className} • ${cls.teacher}`;
+      if (timeText) document.getElementById("previewTime").textContent = timeText;
+    }
+
+    function generateQrCard() {
+      const cls = currentClass();
+      const id = document.getElementById("studentId").value.trim() || "STU-101";
+      const st = findStudent(id);
+      const name = st?.name || id;
+
+      document.getElementById("cardName").textContent = name;
+      document.getElementById("cardMeta").textContent = `${id} • ${cls.className}`;
+      document.getElementById("cardTeacher").textContent = `Teacher: ${cls.teacher}`;
+      renderAvatar(document.getElementById("cardPhoto"), st, id);
+
+      const qrBox = document.getElementById("qrBox");
+      qrBox.innerHTML = "";
+      const payload = JSON.stringify({
+        classId: cls.id,
+        className: cls.className,
+        teacher: cls.teacher,
+        studentId: id,
+        name: name
+      });
+      if (window.QRCode) {
+        new QRCode(qrBox, { text: payload, width: 100, height: 100, colorDark: "#312e81", colorLight: "#ffffff" });
+      } else {
+        qrBox.textContent = id;
+      }
+    }
+
+    function readFile(file) {
+      return new Promise((res, rej) => {
+        const r = new FileReader();
+        r.onload = () => res(r.result);
+        r.onerror = rej;
+        r.readAsDataURL(file);
+      });
+    }
+
+    async function saveStudent() {
+      const cls = currentClass();
+      const id = document.getElementById("regId").value.trim();
+      const name = document.getElementById("regName").value.trim();
+      const file = document.getElementById("regPhoto").files[0];
+      if (!id || !name) return alert("ID اور نام لازمی ہیں۔");
+
+      let photo = "";
+      if (file) {
+        try {
+          const raw = await readFile(file);
+          photo = raw.length < 350000 ? raw : "";
+          if (!photo) alert("تصویر بڑی ہے، کارڈ بن گیا لیکن فوٹو سیو نہیں ہوئی۔");
+        } catch (_) { photo = ""; }
+      }
+
+      const idx = cls.students.findIndex(s => s.id.toLowerCase() === id.toLowerCase());
+      const rec = { id, name, photo: photo || (idx >= 0 ? cls.students[idx].photo : "") };
+      if (idx >= 0) cls.students[idx] = rec; else cls.students.unshift(rec);
+      saveState();
+
+      document.getElementById("studentId").value = id;
+      document.getElementById("regId").value = "";
+      document.getElementById("regName").value = "";
+      document.getElementById("regPhoto").value = "";
+      renderPreview("طالب علم محفوظ + QR کارڈ تیار");
+      generateQrCard();
+    }
+
+    async function recordScan(studentId, overridePin = null) {
+      const cls = currentClass();
+      const pin = (overridePin ?? document.getElementById("pin").value).trim();
+      if (!studentId || !pin) return;
+
+      const mins = Math.max(1, Number(document.getElementById("cooldown").value || 30));
+      const now = Date.now();
+      const dup = cls.logs.some(r => r.id.toLowerCase() === studentId.toLowerCase() && (now - (r.ts || 0)) < mins * 60000);
+      const warnBox = document.getElementById("warnBox");
+      if (dup) {
+        warnBox.style.display = "block";
+        warnBox.textContent = `ڈپلیکیٹ کارڈ وارننگ: ${studentId} پچھلے ${mins} منٹ میں پہلے ہی اسکین ہو چکا ہے۔`;
+      } else {
+        warnBox.style.display = "none";
+      }
+
+      const st = findStudent(studentId);
+      const url = `${WEBHOOK_URL}?pin=${encodeURIComponent(pin)}&student_id=${encodeURIComponent(studentId)}&status=Present&class_name=${encodeURIComponent(cls.className)}&teacher=${encodeURIComponent(cls.teacher)}&location=${encodeURIComponent(state.location)}&duplicate=${dup ? "1" : "0"}&device_id=${encodeURIComponent(DEVICE_ID)}`;
+      const box = document.getElementById("apiBox");
+      box.textContent = "Saving QR attendance...";
+
+      try {
+        const res = await fetch(url, { method: "GET" });
+        const text = await res.text();
+        box.textContent = `HTTP ${res.status} | QR Verified\n${text}`;
+        const time = new Date().toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        cls.logs.unshift({
+          ts: now, time, location: state.location, id: studentId,
+          name: st?.name || studentId, className: cls.className, teacher: cls.teacher,
+          photo: st?.photo || "", status: res.status === 403 ? "403 Denied" : (dup ? "Present (Dup)" : "Present"),
+          server: `HTTP ${res.status}`
+        });
+        saveState();
+        renderPreview(`QR حاضری ریکارڈ: ${time}`);
+        renderLogs();
+      } catch (err) {
+        box.textContent = "Network/CORS Error: " + err.message;
+      }
+    }
+
+    async function startQrScanner() {
+      if (running) return;
+      if (!window.Html5Qrcode) {
+        alert("QR لائبریری لوڈ نہیں ہوئی۔ پیج ریفریش کریں۔");
+        return;
+      }
+      const readerEl = document.getElementById("reader");
+      readerEl.style.display = "block";
+      const formats = window.Html5QrcodeSupportedFormats ? [Html5QrcodeSupportedFormats.QR_CODE] : undefined;
+      scanner = new Html5Qrcode("reader", formats ? { formatsToSupport: formats } : undefined);
+
+      const onDecoded = async (decodedText) => {
+        let code = decodedText.trim();
+        let nameFromQr = "";
+        try {
+          const p = JSON.parse(code);
+          if (p.classId && state.classes.some(c => c.id === p.classId)) {
+            state.activeId = p.classId;
+            renderSelects();
+            updateBanner();
+            document.getElementById("pin").value = currentClass().pin;
+          }
+          if (p.studentId) code = p.studentId;
+          if (p.name) nameFromQr = p.name;
+        } catch (_) {}
+
+        const now = Date.now();
+        if (code === lastScanCode && (now - lastScanAt) < 3500) return;
+        lastScanCode = code;
+        lastScanAt = now;
+
+        const cls = currentClass();
+        if (!findStudent(code)) {
+          cls.students.unshift({ id: code, name: nameFromQr || code, photo: "" });
+          saveState();
+        }
+
+        document.getElementById("studentId").value = code;
+        renderPreview("QR پہچان لیا گیا...");
+        generateQrCard();
+        await recordScan(code);
+        if (!document.getElementById("kioskLoop").checked) stopQrScanner();
+      };
+
+      const scanConfig = { fps: 12, qrbox: { width: 220, height: 220 } };
+      try {
+        await scanner.start({ facingMode: "environment" }, scanConfig, onDecoded);
+        running = true;
+      } catch (e) {
+        try {
+          const cams = await Html5Qrcode.getCameras();
+          if (!cams?.length) throw new Error("کوئی کیمرہ نہیں ملا۔");
+          await scanner.start(cams[0].id, scanConfig, onDecoded);
+          running = true;
+        } catch (e2) {
+          readerEl.style.display = "none";
+          alert("کیمرہ نہیں چل سکا — براؤزر اجازت چیک کریں: " + e2.message);
+        }
+      }
+    }
+
+    async function stopQrScanner() {
+      if (!scanner) return;
+      try { await scanner.stop(); await scanner.clear(); } catch (_) {}
+      document.getElementById("reader").style.display = "none";
+      running = false;
+    }
+
+    function renderLogs() {
+      const cls = currentClass();
+      const body = document.getElementById("logBody");
+      if (!cls.logs.length) {
+        body.innerHTML = `<tr><td colspan="9" style="text-align:center;color:#64748b;">${cls.className} میں ابھی کوئی لاگ نہیں۔</td></tr>`;
+        return;
+      }
+      body.innerHTML = cls.logs.map(r => {
+        const photo = r.photo
+          ? `<img class="row-photo" src="${r.photo}" alt="${r.id}" />`
+          : `<div class="photo-lg" style="width:36px;height:36px;font-size:12px;">${initials(r.name)}</div>`;
+        return `<tr><td>${photo}</td><td class="ltr">${r.time}</td><td>${r.location}</td><td class="ltr">${r.id}</td><td>${r.name}</td><td>${r.className}</td><td>${r.teacher}</td><td>${r.status}</td><td class="ltr">${r.server}</td></tr>`;
+      }).join("");
+    }
+
+    function clearLogs() {
+      currentClass().logs = [];
+      saveState();
+      renderLogs();
+    }
+
+    renderSelects();
+    onClassChange();
+  </script>
+</body>
+</html>
