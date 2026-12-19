@@ -6,162 +6,49 @@
   <title>School Attendance Portal — Per Teacher & Class</title>
   <style>
     :root {
-      --bg: #f4f6fb;
-      --card: #ffffff;
-      --primary: #0f4c81;
-      --accent: #0ea5e9;
-      --ok: #15803d;
-      --err: #b91c1c;
-      --border: #dbe3ee;
-      --text: #0f172a;
-      --muted: #475569;
+      --bg: #f4f6fb; --card: #ffffff; --primary: #0f4c81; --accent: #0ea5e9;
+      --ok: #15803d; --err: #b91c1c; --border: #dbe3ee; --text: #0f172a; --muted: #475569;
     }
     * { box-sizing: border-box; }
-    body {
-      margin: 0;
-      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
-      background: var(--bg);
-      color: var(--text);
-      padding: 16px;
-    }
+    body { margin: 0; font-family: "Segoe UI", Tahoma, Arial, sans-serif; background: var(--bg); color: var(--text); padding: 16px; }
     .wrap { max-width: 1080px; margin: 0 auto; }
     .top {
-      background: linear-gradient(135deg, var(--primary), #1e3a8a);
-      color: #fff;
-      padding: 20px;
-      border-radius: 14px;
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
+      background: linear-gradient(135deg, var(--primary), #1e3a8a); color: #fff; padding: 20px;
+      border-radius: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
     }
     .top h1 { margin: 0; font-size: 22px; }
     .top p { margin: 4px 0 0; opacity: 0.9; font-size: 13px; }
-    .badge {
-      background: rgba(255,255,255,0.16);
-      padding: 6px 12px;
-      border-radius: 999px;
-      font-size: 12px;
-      direction: ltr;
-    }
+    .badge { background: rgba(255,255,255,0.16); padding: 6px 12px; border-radius: 999px; font-size: 12px; direction: ltr; }
     .bar {
-      margin-top: 14px;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 14px 16px;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 12px;
-      align-items: end;
+      margin-top: 14px; background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px 16px; display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; align-items: end;
     }
-    .grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
-      gap: 14px;
-      margin-top: 14px;
-    }
-    .card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 16px;
-      box-shadow: 0 2px 8px rgba(15,23,42,0.04);
-    }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 14px; margin-top: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; box-shadow: 0 2px 8px rgba(15,23,42,0.04); }
     .card h2 { margin: 0 0 10px; font-size: 16px; color: var(--primary); }
     label { display: block; font-size: 13px; color: var(--muted); margin-top: 8px; }
     .bar label { margin-top: 0; }
-    input, select {
-      width: 100%;
-      padding: 10px 12px;
-      margin-top: 4px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      font-size: 14px;
-      background: #fff;
-    }
+    input, select { width: 100%; padding: 10px 12px; margin-top: 4px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; background: #fff; }
     .ltr { direction: ltr; text-align: left; }
     .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    button {
-      border: 0;
-      border-radius: 10px;
-      padding: 10px 14px;
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-    }
+    button { border: 0; border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-accent { background: var(--accent); color: #fff; }
     .btn-ok { background: var(--ok); color: #fff; }
     .btn-danger { background: var(--err); color: #fff; }
     .btn-ghost { background: #e2e8f0; color: var(--text); }
-    .profile-card {
-      display: flex;
-      gap: 12px;
-      align-items: center;
-      margin-top: 12px;
-      padding: 12px;
-      border-radius: 12px;
-      border: 1px solid var(--border);
-      background: #f8fafc;
-    }
+    .profile-card { display: flex; gap: 12px; align-items: center; margin-top: 12px; padding: 12px; border-radius: 12px; border: 1px solid var(--border); background: #f8fafc; }
     .avatar {
-      width: 70px;
-      height: 70px;
-      border-radius: 12px;
-      object-fit: cover;
-      border: 2px solid var(--primary);
-      background: #e2e8f0;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--primary);
-      flex-shrink: 0;
+      width: 70px; height: 70px; border-radius: 12px; object-fit: cover; border: 2px solid var(--primary);
+      background: #e2e8f0; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: var(--primary); flex-shrink: 0;
     }
     .qr-card {
-      margin-top: 12px;
-      border: 2px dashed var(--primary);
-      border-radius: 14px;
-      padding: 14px;
-      background: #f8fafc;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
+      margin-top: 12px; border: 2px dashed var(--primary); border-radius: 14px; padding: 14px;
+      background: #f8fafc; display: flex; justify-content: space-between; align-items: center; gap: 12px;
     }
-    .qr-box {
-      width: 108px;
-      height: 108px;
-      background: #fff;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-    }
-    .status-box {
-      margin-top: 10px;
-      padding: 10px 12px;
-      border-radius: 10px;
-      font-size: 13px;
-      background: #f1f5f9;
-      border: 1px solid var(--border);
-      white-space: pre-wrap;
-      direction: ltr;
-      text-align: left;
-    }
-    .check-row {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      margin-top: 10px;
-      font-size: 13px;
-      color: var(--muted);
-    }
+    .qr-box { width: 108px; height: 108px; background: #fff; border: 1px solid var(--border); border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .status-box { margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13px; background: #f1f5f9; border: 1px solid var(--border); white-space: pre-wrap; direction: ltr; text-align: left; }
+    .check-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--muted); }
     .check-row input { width: auto; margin: 0; }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
     th, td { border-bottom: 1px solid var(--border); padding: 9px 8px; text-align: right; vertical-align: middle; }
@@ -174,12 +61,348 @@
       #printableCard { position: fixed; left: 24px; top: 24px; width: 340px; border: 2px solid #0f4c81; }
     }
   </style>
-  <script src="https://unpkg.com/html5-qrcode" defer></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
+  <script src="https://unpkg.com/html5-qrcode"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
   <div class="wrap">
     <div class="top">
       <div>
         <h1>اسکول حاضری پورٹل (ہر ٹیچر و کلاس علیحدہ)</h1>
-        <p
+        <p id="activeBanner">فعال کلاس: Nursery - A | ٹیچر: Ms. Ayesha — 360 Analyze</p>
+      </div>
+      <div class="badge">Isolated Class Portals</div>
+    </div>
+
+    <div class="bar">
+      <div>
+        <label>کلاس / ٹیچر منتخب کریں</label>
+        <select id="classSelect" onchange="onSelectChange()"></select>
+      </div>
+      <div>
+        <label>نئی کلاس (مثلاً Nursery - B)</label>
+        <input id="newClassName" placeholder="Nursery - B" />
+      </div>
+      <div>
+        <label>ٹیچر کا نام و PIN</label>
+        <div style="display:flex;gap:6px;">
+          <input id="newTeacherName" placeholder="Ms. Hina" />
+          <input id="newTeacherPin" class="ltr" placeholder="2022" style="max-width:90px;" />
+        </div>
+      </div>
+      <div>
+        <button class="btn-primary" style="width:100%;" onclick="addClassProfile()">+ نئی کلاس / ٹیچر شامل کریں</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. اسکینر اور حاضری (صرف اس کلاس کے لیے)</h2>
+        <label>ٹیچر PIN</label>
+        <input id="pin" class="ltr" value="1011" />
+
+        <label>اسکین شدہ / دستی Student ID</label>
+        <input id="studentId" class="ltr" value="NUR-A-101" oninput="syncAll()" />
+
+        <label>حاضری اسٹیٹس</label>
+        <select id="attStatus">
+          <option value="Present">Present (حاضر)</option>
+          <option value="Late">Late (تاخیر)</option>
+          <option value="Absent">Absent (غیر حاضر)</option>
+        </select>
+
+        <label class="check-row">
+          <input id="autoSend" type="checkbox" checked />
+          اسکین ہوتے ہی خود بخود حاضری بھیج دیں
+        </label>
+
+        <div class="btns">
+          <button class="btn-accent" onclick="toggleScanner()">کیمرہ سے QR اسکین کریں</button>
+          <button class="btn-ok" onclick="submitAttendance()">حاضری لگائیں</button>
+          <button class="btn-danger" onclick="testDenied()">403 بلاک ٹیسٹ</button>
+        </div>
+
+        <div id="reader"></div>
+
+        <div class="profile-card">
+          <div id="profileAvatar" class="avatar">SA</div>
+          <div>
+            <div id="profileName" style="font-size:16px;font-weight:700;">سعد احمد</div>
+            <div id="profileSub" style="font-size:13px;color:#475569;">ID: NUR-A-101 • Nursery - A</div>
+            <div id="profileLast" style="font-size:12px;color:#475569;margin-top:2px;">اسٹیٹس: انتظارِ حاضری</div>
+          </div>
+        </div>
+
+        <div id="apiResponse" class="status-box">Ready for isolated class demo...</div>
+      </div>
+
+      <div class="card">
+        <h2>2. اس کلاس کا طالب علم اور QR کارڈ</h2>
+        <label>طالب علم ID</label>
+        <input id="newId" class="ltr" placeholder="NUR-A-102" />
+
+        <label>طالب علم کا نام</label>
+        <input id="newName" placeholder="مریم نور" />
+
+        <label>طالب علم کی تصویر (فائل یا کیمرہ)</label>
+        <input id="newPhoto" type="file" accept="image/*" capture="environment" />
+
+        <div class="btns">
+          <button class="btn-primary" onclick="addAndGenerateCard()">سیو + QR کارڈ بنائیں</button>
+          <button class="btn-ghost" onclick="generateQrCard()">موجودہ ID کا QR بنائیں</button>
+          <button class="btn-ghost" onclick="window.print()">کارڈ پرنٹ کریں</button>
+        </div>
+
+        <div id="printableCard" class="qr-card">
+          <div style="display:flex;gap:10px;align-items:center;">
+            <div id="cardPhoto" class="avatar" style="width:56px;height:56px;font-size:17px;">SA</div>
+            <div>
+              <div id="cardName" style="font-weight:700;font-size:15px;">سعد احمد</div>
+              <div id="cardMeta" style="font-size:12px;color:#475569;">NUR-A-101 • Nursery - A</div>
+              <div id="cardTeacher" style="font-size:11px;color:#0f4c81;margin-top:3px;">Teacher: Ms. Ayesha</div>
+            </div>
+          </div>
+          <div id="qrBox" class="qr-box"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px;">
+      <h2>3. اس کلاس کی آج کی حاضری لاگ</h2>
+      <div class="btns">
+        <button class="btn-ghost" onclick="clearLogs()">اس کلاس کا لاگ صاف کریں</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>فوٹو</th><th>وقت</th><th>ID</th><th>نام / کلاس</th><th>ٹیچر</th><th>اسٹیٹس</th><th>سرور رسپانس</th>
+          </tr>
+        </thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const WEBHOOK_URL = "https://primary-production-34a63.up.railway.app/webhook/school-submit";
+    let scanner = null;
+    let scanning = false;
+
+    const DEFAULT_CLASSES = [
+      { id: "nursery-a", className: "Nursery - A", teacher: "Ms. Ayesha", pin: "1011", students: [{ id: "NUR-A-101", name: "سعد احمد", photo: "" }], logs: [] },
+      { id: "prep-a", className: "Prep - A", teacher: "Ms. Sana", pin: "1022", students: [{ id: "PRP-A-101", name: "زویا علی", photo: "" }], logs: [] }
+    ];
+
+    let state;
+    try {
+      const parsed = JSON.parse(localStorage.getItem("school_multi_class_v1") || "null");
+      state = (parsed && Array.isArray(parsed.classes) && parsed.classes.length)
+        ? parsed
+        : { activeId: "nursery-a", classes: DEFAULT_CLASSES };
+    } catch (_) {
+      state = { activeId: "nursery-a", classes: DEFAULT_CLASSES };
+    }
+
+    function saveState() {
+      try { localStorage.setItem("school_multi_class_v1", JSON.stringify(state)); } catch (_) {}
+    }
+
+    function currentClass() {
+      return state.classes.find(c => c.id === state.activeId) || state.classes[0];
+    }
+
+    function initials(name) {
+      return (name || "ST").trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+    }
+
+    function renderClassSelect() {
+      const sel = document.getElementById("classSelect");
+      sel.innerHTML = state.classes.map(c =>
+        `<option value="${c.id}" ${c.id === state.activeId ? "selected" : ""}>${c.className} — ${c.teacher}</option>`
+      ).join("");
+    }
+
+    function applyClassUI(lastStatus = "کلاس فعال ہے") {
+      const cls = currentClass();
+      state.activeId = cls.id;
+      saveState();
+      renderClassSelect();
+      document.getElementById("activeBanner").textContent = `فعال کلاس: ${cls.className} | ٹیچر: ${cls.teacher} — 360 Analyze`;
+      document.getElementById("pin").value = cls.pin;
+      document.getElementById("studentId").value = cls.students[0]?.id || "";
+      syncAll(lastStatus);
+      renderLogs();
+    }
+
+    function onSelectChange() {
+      state.activeId = document.getElementById("classSelect").value;
+      applyClassUI("کلاس بدل گئی");
+    }
+
+    function addClassProfile() {
+      const className = document.getElementById("newClassName").value.trim();
+      const teacher = document.getElementById("newTeacherName").value.trim() || "Class Teacher";
+      const pin = document.getElementById("newTeacherPin").value.trim() || "1099";
+      if (!className) return alert("کلاس کا نام لکھیں (مثلاً Nursery - B)۔");
+      const id = className.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + Date.now().toString().slice(-3);
+      state.classes.push({ id, className, teacher, pin, students: [], logs: [] });
+      state.activeId = id;
+      document.getElementById("newClassName").value = "";
+      document.getElementById("newTeacherName").value = "";
+      document.getElementById("newTeacherPin").value = "";
+      applyClassUI("نئی کلاس بن گئی");
+    }
+
+    function findStudent(id) {
+      return currentClass().students.find(s => s.id.toLowerCase() === (id || "").trim().toLowerCase());
+    }
+
+    function renderAvatar(el, student) {
+      if (student && student.photo) {
+        el.innerHTML = `<img src="${student.photo}" alt="${student.name}" style="width:100%;height:100%;object-fit:cover;border-radius:10px;" />`;
+      } else {
+        el.textContent = initials(student ? student.name : "ST");
+      }
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function generateQrCard() {
+      const cls = currentClass();
+      const id = document.getElementById("studentId").value.trim() || "STU-101";
+      const student = findStudent(id);
+      document.getElementById("cardName").textContent = student ? student.name : id;
+      document.getElementById("cardMeta").textContent = `${id} • ${cls.className}`;
+      document.getElementById("cardTeacher").textContent = `Teacher: ${cls.teacher}`;
+      renderAvatar(document.getElementById("cardPhoto"), student);
+      const qrBox = document.getElementById("qrBox");
+      qrBox.innerHTML = "";
+      if (window.QRCode) new QRCode(qrBox, { text: JSON.stringify({ classId: cls.id, studentId: id }), width: 96, height: 96 });
+      else qrBox.textContent = id;
+    }
+
+    function syncAll(lastStatusText = null) {
+      const cls = currentClass();
+      const id = document.getElementById("studentId").value.trim();
+      const student = findStudent(id);
+      renderAvatar(document.getElementById("profileAvatar"), student);
+      document.getElementById("profileName").textContent = student ? student.name : "اس کلاس میں رجسٹرڈ نہیں";
+      document.getElementById("profileSub").textContent = `ID: ${id || "-"} • ${cls.className}`;
+      if (lastStatusText) document.getElementById("profileLast").textContent = lastStatusText;
+      generateQrCard();
+    }
+
+    async function addAndGenerateCard() {
+      const cls = currentClass();
+      const id = document.getElementById("newId").value.trim();
+      const name = document.getElementById("newName").value.trim();
+      const file = document.getElementById("newPhoto").files[0];
+      if (!id || !name) return alert("طالب علم ID اور نام درج کریں۔");
+      const photo = file ? await readFileAsDataUrl(file) : "";
+      const idx = cls.students.findIndex(s => s.id.toLowerCase() === id.toLowerCase());
+      const record = { id, name, photo: photo || (idx >= 0 ? cls.students[idx].photo : "") };
+      if (idx >= 0) cls.students[idx] = record; else cls.students.unshift(record);
+      saveState();
+      document.getElementById("studentId").value = id;
+      document.getElementById("newId").value = "";
+      document.getElementById("newName").value = "";
+      document.getElementById("newPhoto").value = "";
+      syncAll("QR کارڈ تیار ہے");
+    }
+
+    async function submitAttendance(overridePin = null) {
+      const cls = currentClass();
+      const pin = (overridePin ?? document.getElementById("pin").value).trim();
+      const studentId = document.getElementById("studentId").value.trim();
+      const status = document.getElementById("attStatus").value;
+      if (!pin || !studentId) return;
+      const student = findStudent(studentId);
+      const url = `${WEBHOOK_URL}?pin=${encodeURIComponent(pin)}&student_id=${encodeURIComponent(studentId)}&status=${encodeURIComponent(status)}&class_name=${encodeURIComponent(cls.className)}&teacher=${encodeURIComponent(cls.teacher)}`;
+      const box = document.getElementById("apiResponse");
+      box.textContent = "Sending attendance...";
+      try {
+        const res = await fetch(url, { method: "GET" });
+        const text = await res.text();
+        box.textContent = `HTTP ${res.status}\n${text}`;
+        const finalStatus = res.status === 403 ? "403 Denied" : status;
+        const time = new Date().toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        cls.logs.unshift({ time, id: studentId, label: `${student ? student.name : "Unlisted"} (${cls.className})`, teacher: cls.teacher, photo: student?.photo || "", status: finalStatus, server: `HTTP ${res.status}` });
+        saveState();
+        syncAll(`حاضری لگ گئی: ${finalStatus} (${time})`);
+        renderLogs();
+      } catch (err) {
+        box.textContent = "Network/CORS Error: " + err.message;
+      }
+    }
+
+    function testDenied() { submitAttendance("9999"); }
+
+    async function toggleScanner() {
+      const readerEl = document.getElementById("reader");
+      if (!window.Html5Qrcode) return alert("کیمرہ لائبریری لوڈ نہیں ہوئی۔");
+      if (!scanning) {
+        readerEl.style.display = "block";
+        scanner = new Html5Qrcode("reader");
+        try {
+          await scanner.start({ facingMode: "environment" }, { fps: 10, qrbox: 230 }, async (decodedText) => {
+            let code = decodedText.trim();
+            let shouldAuto = document.getElementById("autoSend").checked;
+            try {
+              const parsed = JSON.parse(code);
+              if (parsed.classId && state.classes.some(c => c.id === parsed.classId)) {
+                state.activeId = parsed.classId;
+                applyClassUI("کارڈ کی کلاس کھل گئی");
+              }
+              if (parsed.studentId) code = parsed.studentId;
+            } catch (_) {}
+            document.getElementById("studentId").value = code;
+            syncAll("QR کارڈ اسکین ہو گیا");
+            try { await scanner.stop(); await scanner.clear(); } catch (_) {}
+            readerEl.style.display = "none";
+            scanning = false;
+            if (shouldAuto) submitAttendance();
+          });
+          scanning = true;
+        } catch (e) {
+          readerEl.style.display = "none";
+          alert("کیمرہ اجازت یا HTTPS درکار ہے: " + e.message);
+        }
+      } else {
+        try { await scanner.stop(); await scanner.clear(); } catch (_) {}
+        readerEl.style.display = "none";
+        scanning = false;
+      }
+    }
+
+    function renderLogs() {
+      const cls = currentClass();
+      const body = document.getElementById("logBody");
+      if (!cls.logs.length) {
+        body.innerHTML = `<tr><td colspan="7" style="text-align:center;color:#64748b;">${cls.className} میں ابھی کوئی حاضری ریکارڈ نہیں ہوئی۔</td></tr>`;
+        return;
+      }
+      body.innerHTML = cls.logs.map(r => {
+        const photoCell = r.photo
+          ? `<img class="row-photo" src="${r.photo}" alt="${r.id}" />`
+          : `<div class="avatar" style="width:36px;height:36px;font-size:12px;">${initials(r.label)}</div>`;
+        return `<tr><td>${photoCell}</td><td class="ltr">${r.time}</td><td class="ltr">${r.id}</td><td>${r.label}</td><td>${r.teacher}</td><td>${r.status}</td><td class="ltr">${r.server}</td></tr>`;
+      }).join("");
+    }
+
+    function clearLogs() {
+      currentClass().logs = [];
+      saveState();
+      renderLogs();
+    }
+
+    applyClassUI("تیار ہے");
+  </script>
+</body>
+</html>
