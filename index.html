@@ -11,7 +11,6 @@
       --primary: #0f4c81;
       --accent: #0ea5e9;
       --ok: #15803d;
-      --warn: #b45309;
       --err: #b91c1c;
       --border: #dbe3ee;
       --text: #0f172a;
@@ -25,7 +24,7 @@
       color: var(--text);
       padding: 16px;
     }
-    .wrap { max-width: 980px; margin: 0 auto; }
+    .wrap { max-width: 1020px; margin: 0 auto; }
     .top {
       background: linear-gradient(135deg, var(--primary), #1e3a8a);
       color: #fff;
@@ -48,7 +47,7 @@
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
       gap: 14px;
       margin-top: 14px;
     }
@@ -84,8 +83,35 @@
     .btn-accent { background: var(--accent); color: #fff; }
     .btn-danger { background: var(--err); color: #fff; }
     .btn-ghost { background: #e2e8f0; color: var(--text); }
-    .status-box {
+    .profile-card {
+      display: flex;
+      gap: 12px;
+      align-items: center;
       margin-top: 12px;
+      padding: 12px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #f8fafc;
+    }
+    .avatar {
+      width: 72px;
+      height: 72px;
+      border-radius: 12px;
+      object-fit: cover;
+      border: 2px solid var(--primary);
+      background: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      font-weight: 700;
+      color: var(--primary);
+      flex-shrink: 0;
+    }
+    .profile-meta .name { font-size: 16px; font-weight: 700; }
+    .profile-meta .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .status-box {
+      margin-top: 10px;
       padding: 10px 12px;
       border-radius: 10px;
       font-size: 13px;
@@ -95,11 +121,16 @@
       direction: ltr;
       text-align: left;
     }
-    .ok { color: var(--ok); font-weight: 700; }
-    .err { color: var(--err); font-weight: 700; }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
-    th, td { border-bottom: 1px solid var(--border); padding: 9px 8px; text-align: right; }
+    th, td { border-bottom: 1px solid var(--border); padding: 9px 8px; text-align: right; vertical-align: middle; }
     th { background: #f8fafc; color: var(--muted); }
+    .row-photo {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
     .note { font-size: 12px; color: var(--muted); margin-top: 8px; }
     #reader { margin-top: 10px; border-radius: 10px; overflow: hidden; display: none; }
   </style>
@@ -109,7 +140,7 @@
   <div class="wrap">
     <div class="top">
       <div>
-        <h1>اسکول حاضری پورٹل (QR + Student Management)</h1>
+        <h1>اسکول حاضری پورٹل (Barcode / QR + Student ID)</h1>
         <p>پرنسپل لائیو ڈیمو — 360 Analyze | Rawalpindi</p>
       </div>
       <div class="badge">Webhook: Live Connected</div>
@@ -117,12 +148,12 @@
 
     <div class="grid">
       <div class="card">
-        <h2>1. QR اسکین / حاضری لگانا</h2>
+        <h2>1. بارکوڈ / QR اسکین اور حاضری</h2>
         <label>ٹیچر PIN</label>
         <input id="pin" class="ltr" value="1011" placeholder="1011" />
 
-        <label>طالب علم ID (QR یا دستی)</label>
-        <input id="studentId" class="ltr" value="STU-101" placeholder="STU-101" />
+        <label>طالب علم ID / بارکوڈ (اسکین یا دستی)</label>
+        <input id="studentId" class="ltr" value="STU-101" placeholder="STU-101" oninput="syncProfileCard()" />
 
         <label>حاضری اسٹیٹس</label>
         <select id="attStatus">
@@ -133,18 +164,28 @@
 
         <div class="btns">
           <button class="btn-primary" onclick="submitAttendance()">حاضری بھیجیں</button>
-          <button class="btn-accent" onclick="toggleScanner()">کیمرہ QR اسکین</button>
+          <button class="btn-accent" onclick="toggleScanner()">کیمرہ بارکوڈ / QR</button>
           <button class="btn-danger" onclick="testDenied()">403 بلاک ٹیسٹ</button>
         </div>
 
         <div id="reader"></div>
+
+        <div class="profile-card" id="profileCard">
+          <div id="profileAvatar" class="avatar">ZA</div>
+          <div class="profile-meta">
+            <div class="name" id="profileName">زین العابدین</div>
+            <div class="sub" id="profileSub">ID: STU-101 • Class: 6th - A</div>
+            <div class="sub" id="profileLast">اسٹیٹس: انتظارِ حاضری</div>
+          </div>
+        </div>
+
         <div id="apiResponse" class="status-box">Ready for live demo...</div>
         <div class="note">نوٹ: والدین کے واٹس ایپ الرٹس (GREEN-API) اگلے مرحلے میں فعال ہوں گے۔</div>
       </div>
 
       <div class="card">
-        <h2>2. نیا طالب علم ایڈ کریں</h2>
-        <label>طالب علم ID</label>
+        <h2>2. نیا طالب علم اور فوٹو ایڈ کریں</h2>
+        <label>طالب علم ID (بارکوڈ نمبر)</label>
         <input id="newId" class="ltr" placeholder="STU-105" />
 
         <label>طالب علم کا نام</label>
@@ -153,12 +194,15 @@
         <label>کلاس / سیکشن</label>
         <input id="newClass" placeholder="5th - A" />
 
+        <label>طالب علم کی تصویر (فائل یا کیمرہ)</label>
+        <input id="newPhoto" type="file" accept="image/*" capture="environment" />
+
         <div class="btns">
           <button class="btn-primary" onclick="addStudent()">طالب علم شامل کریں</button>
           <button class="btn-ghost" onclick="fillSample()">نمونہ ڈیٹا</button>
         </div>
 
-        <div class="note">ڈیمو کے دوران یہاں نیا طالب علم ایڈ کر کے اس کی ID بائیں طرف QR/حاضری میں ٹیسٹ کریں۔</div>
+        <div class="note">یہ فوٹو اور ریکارڈ اس براؤزر میں محفوظ ہوتے ہیں؛ لائیو اسکول میں اسے Database / Google Drive سے جوڑا جا سکتا ہے۔</div>
       </div>
     </div>
 
@@ -170,6 +214,7 @@
       <table>
         <thead>
           <tr>
+            <th>فوٹو</th>
             <th>وقت</th>
             <th>ID</th>
             <th>نام / کلاس</th>
@@ -188,8 +233,8 @@
     let scanning = false;
 
     const students = JSON.parse(localStorage.getItem("school_students") || "null") || [
-      { id: "STU-101", name: "زین العابدین", cls: "6th - A" },
-      { id: "STU-102", name: "عائشہ نور", cls: "6th - A" }
+      { id: "STU-101", name: "زین العابدین", cls: "6th - A", photo: "" },
+      { id: "STU-102", name: "عائشہ نور", cls: "6th - A", photo: "" }
     ];
     const logs = JSON.parse(localStorage.getItem("school_logs") || "[]");
 
@@ -198,28 +243,92 @@
       localStorage.setItem("school_logs", JSON.stringify(logs));
     }
 
+    function initials(name) {
+      return (name || "ST").trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
+    }
+
+    function readFileAsDataUrl(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(reader.result);
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function findStudent(id) {
+      return students.find(s => s.id.toLowerCase() === (id || "").trim().toLowerCase());
+    }
+
+    function renderAvatar(el, student) {
+      if (student && student.photo) {
+        el.innerHTML = `<img src="${student.photo}" alt="${student.name}" style="width:100%;height:100%;object-fit:cover;border-radius:10px;" />`;
+      } else {
+        el.textContent = initials(student ? student.name : "ST");
+      }
+    }
+
+    function syncProfileCard(lastStatusText = null) {
+      const id = document.getElementById("studentId").value.trim();
+      const student = findStudent(id);
+      const avatarEl = document.getElementById("profileAvatar");
+      const nameEl = document.getElementById("profileName");
+      const subEl = document.getElementById("profileSub");
+      const lastEl = document.getElementById("profileLast");
+
+      if (student) {
+        renderAvatar(avatarEl, student);
+        nameEl.textContent = student.name;
+        subEl.textContent = `ID: ${student.id} • Class: ${student.cls}`;
+      } else {
+        avatarEl.textContent = initials(id || "?");
+        nameEl.textContent = "غیر رجسٹرڈ کارڈ / ID";
+        subEl.textContent = `ID: ${id || "-"} • Class: -`;
+      }
+      if (lastStatusText) {
+        lastEl.textContent = lastStatusText;
+      }
+    }
+
     function fillSample() {
       document.getElementById("newId").value = "STU-" + (103 + students.length);
       document.getElementById("newName").value = "حمزہ فاروق";
       document.getElementById("newClass").value = "7th - B";
     }
 
-    function addStudent() {
+    async function addStudent() {
       const id = document.getElementById("newId").value.trim();
       const name = document.getElementById("newName").value.trim();
       const cls = document.getElementById("newClass").value.trim() || "General";
+      const file = document.getElementById("newPhoto").files[0];
+
       if (!id || !name) {
         alert("براہِ کرم طالب علم ID اور نام درج کریں۔");
         return;
       }
-      students.unshift({ id, name, cls });
+
+      let photo = "";
+      if (file) {
+        photo = await readFileAsDataUrl(file);
+      }
+
+      const existingIdx = students.findIndex(s => s.id.toLowerCase() === id.toLowerCase());
+      const record = { id, name, cls, photo: photo || (existingIdx >= 0 ? students[existingIdx].photo : "") };
+      if (existingIdx >= 0) {
+        students[existingIdx] = record;
+      } else {
+        students.unshift(record);
+      }
+
       saveState();
       document.getElementById("studentId").value = id;
       document.getElementById("newId").value = "";
       document.getElementById("newName").value = "";
       document.getElementById("newClass").value = "";
+      document.getElementById("newPhoto").value = "";
+      syncProfileCard("پروفائل محفوظ ہو گیا");
       renderLogs();
-      alert("طالب علم شامل ہو گیا: " + name + " (" + id + ")");
+      alert("طالب علم محفوظ ہو گیا: " + name + " (" + id + ")");
     }
 
     async function submitAttendance(overridePin = null) {
@@ -231,10 +340,12 @@
         return;
       }
 
-      const student = students.find(s => s.id.toLowerCase() === studentId.toLowerCase());
+      const student = findStudent(studentId);
       const label = student ? `${student.name} (${student.cls})` : "Registered Student";
+      const photo = student ? student.photo : "";
       const url = `${WEBHOOK_URL}?pin=${encodeURIComponent(pin)}&student_id=${encodeURIComponent(studentId)}&status=${encodeURIComponent(status)}`;
 
+      syncProfileCard("حاضری بھیجی جا رہی ہے...");
       const box = document.getElementById("apiResponse");
       box.textContent = "Sending request to Railway webhook...";
 
@@ -242,26 +353,19 @@
         const res = await fetch(url, { method: "GET" });
         const text = await res.text();
         box.textContent = `HTTP ${res.status}\n${text}`;
+        const finalStatus = res.status === 403 ? "403 Denied" : status;
+        const time = new Date().toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
 
-        logs.unshift({
-          time: new Date().toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
-          id: studentId,
-          label,
-          status: res.status === 403 ? "403 Denied" : status,
-          server: `HTTP ${res.status}`
-        });
+        logs.unshift({ time, id: studentId, label, photo, status: finalStatus, server: `HTTP ${res.status}` });
         saveState();
+        syncProfileCard(`آخری اسٹیٹس: ${finalStatus} (${time})`);
         renderLogs();
       } catch (err) {
         box.textContent = "Network/CORS Error: " + err.message;
-        logs.unshift({
-          time: new Date().toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
-          id: studentId,
-          label,
-          status,
-          server: "Check CORS/Webhook"
-        });
+        const time = new Date().toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+        logs.unshift({ time, id: studentId, label, photo, status, server: "Check CORS/Webhook" });
         saveState();
+        syncProfileCard("نیٹ ورک/CORS ایرر");
         renderLogs();
       }
     }
@@ -273,18 +377,27 @@
     async function toggleScanner() {
       const readerEl = document.getElementById("reader");
       if (!window.Html5Qrcode) {
-        alert("QR لائبریری لوڈ نہیں ہوئی؛ دستی ID استعمال کریں۔");
+        alert("اسکینر لائبریری لوڈ نہیں ہوئی؛ دستی ID استعمال کریں۔");
         return;
       }
       if (!scanning) {
         readerEl.style.display = "block";
         scanner = new Html5Qrcode("reader");
+        const formats = window.Html5QrcodeSupportedFormats ? [
+          Html5QrcodeSupportedFormats.QR_CODE,
+          Html5QrcodeSupportedFormats.CODE_128,
+          Html5QrcodeSupportedFormats.CODE_39,
+          Html5QrcodeSupportedFormats.EAN_13,
+          Html5QrcodeSupportedFormats.EAN_8
+        ] : undefined;
+
         try {
           await scanner.start(
             { facingMode: "environment" },
-            { fps: 10, qrbox: 220 },
+            { fps: 10, qrbox: { width: 260, height: 140 }, formatsToSupport: formats },
             (decodedText) => {
               document.getElementById("studentId").value = decodedText.trim();
+              syncProfileCard("کارڈ اسکین ہو گیا");
               toggleScanner();
               submitAttendance();
             }
@@ -305,18 +418,26 @@
     function renderLogs() {
       const body = document.getElementById("logBody");
       if (!logs.length) {
-        body.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#64748b;">ابھی کوئی حاضری ریکارڈ نہیں ہوئی۔</td></tr>`;
+        body.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#64748b;">ابھی کوئی حاضری ریکارڈ نہیں ہوئی۔</td></tr>`;
         return;
       }
-      body.innerHTML = logs.map(r => `
-        <tr>
-          <td class="ltr">${r.time}</td>
-          <td class="ltr">${r.id}</td>
-          <td>${r.label}</td>
-          <td>${r.status}</td>
-          <td class="ltr">${r.server}</td>
-        </tr>
-      `).join("");
+      body.innerHTML = logs.map(r => {
+        const student = findStudent(r.id);
+        const imgSrc = r.photo || (student && student.photo) || "";
+        const photoCell = imgSrc
+          ? `<img class="row-photo" src="${imgSrc}" alt="${r.id}" />`
+          : `<div class="avatar" style="width:36px;height:36px;font-size:12px;">${initials(r.label)}</div>`;
+        return `
+          <tr>
+            <td>${photoCell}</td>
+            <td class="ltr">${r.time}</td>
+            <td class="ltr">${r.id}</td>
+            <td>${r.label}</td>
+            <td>${r.status}</td>
+            <td class="ltr">${r.server}</td>
+          </tr>
+        `;
+      }).join("");
     }
 
     function clearLogs() {
@@ -325,6 +446,7 @@
       renderLogs();
     }
 
+    syncProfileCard();
     renderLogs();
   </script>
 </body>
