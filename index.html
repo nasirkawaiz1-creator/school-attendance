@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>School Attendance Portal — QR Card System</title>
+  <title>School Attendance Portal — Per Teacher & Class</title>
   <style>
     :root {
       --bg: #f4f6fb;
@@ -24,7 +24,7 @@
       color: var(--text);
       padding: 16px;
     }
-    .wrap { max-width: 1040px; margin: 0 auto; }
+    .wrap { max-width: 1080px; margin: 0 auto; }
     .top {
       background: linear-gradient(135deg, var(--primary), #1e3a8a);
       color: #fff;
@@ -45,9 +45,20 @@
       font-size: 12px;
       direction: ltr;
     }
+    .bar {
+      margin-top: 14px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 12px;
+      align-items: end;
+    }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
       gap: 14px;
       margin-top: 14px;
     }
@@ -60,6 +71,7 @@
     }
     .card h2 { margin: 0 0 10px; font-size: 16px; color: var(--primary); }
     label { display: block; font-size: 13px; color: var(--muted); margin-top: 8px; }
+    .bar label { margin-top: 0; }
     input, select {
       width: 100%;
       padding: 10px 12px;
@@ -95,8 +107,8 @@
       background: #f8fafc;
     }
     .avatar {
-      width: 72px;
-      height: 72px;
+      width: 70px;
+      height: 70px;
       border-radius: 12px;
       object-fit: cover;
       border: 2px solid var(--primary);
@@ -104,13 +116,11 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 22px;
+      font-size: 20px;
       font-weight: 700;
       color: var(--primary);
       flex-shrink: 0;
     }
-    .profile-meta .name { font-size: 16px; font-weight: 700; }
-    .profile-meta .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
     .qr-card {
       margin-top: 12px;
       border: 2px dashed var(--primary);
@@ -123,8 +133,8 @@
       gap: 12px;
     }
     .qr-box {
-      width: 112px;
-      height: 112px;
+      width: 108px;
+      height: 108px;
       background: #fff;
       border: 1px solid var(--border);
       border-radius: 10px;
@@ -161,13 +171,7 @@
     @media print {
       body * { visibility: hidden; }
       #printableCard, #printableCard * { visibility: visible; }
-      #printableCard {
-        position: fixed;
-        left: 24px;
-        top: 24px;
-        width: 340px;
-        border: 2px solid #0f4c81;
-      }
+      #printableCard { position: fixed; left: 24px; top: 24px; width: 340px; border: 2px solid #0f4c81; }
     }
   </style>
   <script src="https://unpkg.com/html5-qrcode" defer></script>
@@ -177,80 +181,5 @@
   <div class="wrap">
     <div class="top">
       <div>
-        <h1>اسکول حاضری پورٹل (QR Card + Instant Scan)</h1>
-        <p>پہلے QR کارڈ بنائیں، پھر اسکین کریں — 360 Analyze | Rawalpindi</p>
-      </div>
-      <div class="badge">Webhook: Live Connected</div>
-    </div>
-
-    <div class="grid">
-      <div class="card">
-        <h2>1. اسکینر اور فوری حاضری</h2>
-        <label>ٹیچر PIN</label>
-        <input id="pin" class="ltr" value="1011" />
-
-        <label>اسکین شدہ / دستی Student ID</label>
-        <input id="studentId" class="ltr" value="STU-101" oninput="syncAll()" />
-
-        <label>حاضری اسٹیٹس</label>
-        <select id="attStatus">
-          <option value="Present">Present (حاضر)</option>
-          <option value="Late">Late (تاخیر)</option>
-          <option value="Absent">Absent (غیر حاضر)</option>
-        </select>
-
-        <label class="check-row">
-          <input id="autoSend" type="checkbox" checked />
-          اسکین ہوتے ہی خود بخود حاضری بھیج دیں
-        </label>
-
-        <div class="btns">
-          <button class="btn-accent" onclick="toggleScanner()">کیمرہ سے QR اسکین کریں</button>
-          <button class="btn-ok" onclick="submitAttendance()">حاضری لگائیں</button>
-          <button class="btn-danger" onclick="testDenied()">403 بلاک ٹیسٹ</button>
-        </div>
-
-        <div id="reader"></div>
-
-        <div class="profile-card">
-          <div id="profileAvatar" class="avatar">ZA</div>
-          <div class="profile-meta">
-            <div class="name" id="profileName">زین العابدین</div>
-            <div class="sub" id="profileSub">ID: STU-101 • Class: 6th - A</div>
-            <div class="sub" id="profileLast">اسٹیٹس: انتظارِ حاضری</div>
-          </div>
-        </div>
-
-        <div id="apiResponse" class="status-box">Ready for live demo...</div>
-      </div>
-
-      <div class="card">
-        <h2>2. نیا طالب علم اور QR کارڈ جنریٹ</h2>
-        <label>طالب علم ID</label>
-        <input id="newId" class="ltr" placeholder="STU-105" />
-
-        <label>طالب علم کا نام</label>
-        <input id="newName" placeholder="احمد علی" />
-
-        <label>کلاس / سیکشن</label>
-        <input id="newClass" placeholder="5th - A" />
-
-        <label>طالب علم کی تصویر (فائل یا کیمرہ)</label>
-        <input id="newPhoto" type="file" accept="image/*" capture="environment" />
-
-        <div class="btns">
-          <button class="btn-primary" onclick="addAndGenerateCard()">سیو + QR کارڈ بنائیں</button>
-          <button class="btn-ghost" onclick="generateQrCard()">موجودہ ID کا QR بنائیں</button>
-          <button class="btn-ghost" onclick="window.print()">کارڈ پرنٹ کریں</button>
-        </div>
-
-        <div id="printableCard" class="qr-card">
-          <div style="display:flex;gap:10px;align-items:center;">
-            <div id="cardPhoto" class="avatar" style="width:58px;height:58px;font-size:18px;">ZA</div>
-            <div>
-              <div id="cardName" style="font-weight:700;font-size:15px;">زین العابدین</div>
-              <div id="cardMeta" style="font-size:12px;color:#475569;">STU-101 • 6th - A</div>
-              <div style="font-size:11px;color:#0f4c81;margin-top:4px;">Scan for Attendance</div>
-            </div>
-          </div>
-          <div id="qrBox" class="qr
+        <h1>اسکول حاضری پورٹل (ہر ٹیچر و کلاس علیحدہ)</h1>
+        <p
