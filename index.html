@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>School Attendance Portal — 360 Analyze</title>
+  <style>
+    :root {
+      --bg: #f4f6fb;
+      --card: #ffffff;
+      --primary: #0f4c81;
+      --accent: #0ea5e9;
+      --ok: #15803d;
+      --warn: #b45309;
+      --err: #b91c1c;
+      --border: #dbe3ee;
+      --text: #0f172a;
+      --muted: #475569;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 16px;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    .top {
+      background: linear-gradient(135deg, var(--primary), #1e3a8a);
+      color: #fff;
+      padding: 20px;
+      border-radius: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .top h1 { margin: 0; font-size: 22px; }
+    .top p { margin: 4px 0 0; opacity: 0.9; font-size: 13px; }
+    .badge {
+      background: rgba(255,255,255,0.16);
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      direction: ltr;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
+      gap: 14px;
+      margin-top: 14px;
+    }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(15,23,42,0.04);
+    }
+    .card h2 { margin: 0 0 10px; font-size: 16px; color: var(--primary); }
+    label { display: block; font-size: 13px; color: var(--muted); margin-top: 8px; }
+    input, select {
+      width: 100%;
+      padding: 10px 12px;
+      margin-top: 4px;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      font-size: 14px;
+      background: #fff;
+    }
+    .ltr { direction: ltr; text-align: left; }
+    .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    button {
+      border: 0;
+      border-radius: 10px;
+      padding: 10px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-accent { background: var(--accent); color: #fff; }
+    .btn-danger { background: var(--err); color: #fff; }
+    .btn-ghost { background: #e2e8f0; color: var(--text); }
+    .status-box {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      font-size: 13px;
+      background: #f1f5f9;
+      border: 1px solid var(--border);
+      white-space: pre-wrap;
+      direction: ltr;
+      text-align: left;
+    }
+    .ok { color: var(--ok); font-weight: 700; }
+    .err { color: var(--err); font-weight: 700; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+    th, td { border-bottom: 1px solid var(--border); padding: 9px 8px; text-align: right; }
+    th { background: #f8fafc; color: var(--muted); }
+    .note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+    #reader { margin-top: 10px; border-radius: 10px; overflow: hidden; display: none; }
+  </style>
+  <script src="https://unpkg.com/html5-qrcode" defer></script>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <div>
+        <h1>اسکول حاضری پورٹل (QR + Student Management)</h1>
+        <p>پرنسپل لائیو ڈیمو — 360 Analyze | Rawalpindi</p>
+      </div>
+      <div class="badge">Webhook: Live Connected</div>
+    </div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>1. QR اسکین / حاضری لگانا</h2>
+        <label>ٹیچر PIN</label>
+        <input id="pin" class="ltr" value="1011" placeholder="1011" />
+
+        <label>طالب علم ID (QR یا دستی)</label>
+        <input id="studentId" class="ltr" value="STU-101" placeholder="STU-101" />
+
+        <label>حاضری اسٹیٹس</label>
+        <select id="attStatus">
+          <option value="Present">Present (حاضر)</option>
+          <option value="Late">Late (تاخیر)</option>
+          <option value="Absent">Absent (غیر حاضر)</option>
+        </select>
+
+        <div class="btns">
+          <button class="btn-primary" onclick="submitAttendance()">حاضری بھیجیں</button>
+          <button class="btn-accent" onclick="toggleScanner()">کیمرہ QR اسکین</button>
+          <button class="btn-danger" onclick="testDenied()">403 بلاک ٹیسٹ</button>
+        </div>
+
+        <div id="reader"></div>
+        <div id="apiResponse" class="status-box">Ready for live demo...</div>
+        <div class="note">نوٹ: والدین کے واٹس ایپ الرٹس (GREEN-API) اگلے مرحلے میں فعال ہوں گے۔</div>
+      </div>
+
+      <div class="card">
+        <h2>2. نیا طالب علم ایڈ کریں</h2>
+        <label>طالب علم ID</label>
+        <input id="newId" class="ltr" placeholder="STU-105" />
+
+        <label>طالب علم کا نام</label>
+        <input id="newName" placeholder="احمد علی" />
+
+        <label>کلاس / سیکشن</label>
+        <input id="newClass" placeholder="5th - A" />
+
+        <div class="btns">
+          <button class="btn-primary" onclick="addStudent()">طالب علم شامل کریں</button>
+          <button class="btn-ghost" onclick="fillSample()">نمونہ ڈیٹا</button>
+        </div>
+
+        <div class="note">ڈیمو کے دوران یہاں نیا طالب علم ایڈ کر کے اس کی ID بائیں طرف QR/حاضری میں ٹیسٹ کریں۔</div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-top:14px;">
+      <h2>3. آج کی حاضری اور طلبہ کی فہرست</h2>
+      <div class="btns">
+        <button class="btn-ghost" onclick="clearLogs()">لاگ صاف کریں</button>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>وقت</th>
+            <th>ID</th>
+            <th>نام / کلاس</th>
+            <th>اسٹیٹس</th>
+            <th>سرور رسپانس</th>
+          </tr>
+        </thead>
+        <tbody id="logBody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <script>
+    const WEBHOOK_URL = "https://primary-production-34a63.up.railway.app/webhook/school-submit";
+    let scanner = null;
+    let scanning = false;
+
+    const students = JSON.parse(localStorage.getItem("school_students") || "null") || [
+      { id: "STU-101", name: "زین العابدین", cls: "6th - A" },
+      { id: "STU-102", name: "عائشہ نور", cls: "6th - A" }
+    ];
+    const logs = JSON.parse(localStorage.getItem("school_logs") || "[]");
+
+    function saveState() {
+      localStorage.setItem("school_students", JSON.stringify(students));
+      localStorage.setItem("school_logs", JSON.stringify(logs));
+    }
+
+    function fillSample() {
+      document.getElementById("newId").value = "STU-" + (103 + students.length);
+      document.getElementById("newName").value = "حمزہ فاروق";
+      document.getElementById("newClass").value = "7th - B";
+    }
+
+    function addStudent() {
+      const id = document.getElementById("newId").value.trim();
+      const name = document.getElementById("newName").value.trim();
+      const cls = document.getElementById("newClass").value.trim() || "General";
+      if (!id || !name) {
+        alert("براہِ کرم طالب علم ID اور نام درج کریں۔");
+        return;
+      }
+      students.unshift({ id, name, cls });
+      saveState();
+      document.getElementById("studentId").value = id;
+      document.getElementById("newId").value = "";
+      document.getElementById("newName").value = "";
+      document.getElementById("newClass").value = "";
+      renderLogs();
+      alert("طالب علم شامل ہو گیا: " + name + " (" + id + ")");
+    }
+
+    async function submitAttendance(overridePin = null) {
+      const pin = (overridePin ?? document.getElementById("pin").value).trim();
+      const studentId = document.getElementById("studentId").value.trim();
+      const status = document.getElementById("attStatus").value;
+      if (!pin || !studentId) {
+        alert("PIN اور Student ID لازمی ہیں۔");
+        return;
+      }
+
+      const student = students.find(s => s.id.toLowerCase() === studentId.toLowerCase());
+      const label = student ? `${student.name} (${student.cls})` : "Registered Student";
+      const url = `${WEBHOOK_URL}?pin=${encodeURIComponent(pin)}&student_id=${encodeURIComponent(studentId)}&status=${encodeURIComponent(status)}`;
+
+      const box = document.getElementById("apiResponse");
+      box.textContent = "Sending request to Railway webhook...";
+
+      try {
+        const res = await fetch(url, { method: "GET" });
+        const text = await res.text();
+        box.textContent = `HTTP ${res.status}\n${text}`;
+
+        logs.unshift({
+          time: new Date().toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+          id: studentId,
+          label,
+          status: res.status === 403 ? "403 Denied" : status,
+          server: `HTTP ${res.status}`
+        });
+        saveState();
+        renderLogs();
+      } catch (err) {
+        box.textContent = "Network/CORS Error: " + err.message;
+        logs.unshift({
+          time: new Date().toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit", second: "2-digit" }),
+          id: studentId,
+          label,
+          status,
+          server: "Check CORS/Webhook"
+        });
+        saveState();
+        renderLogs();
+      }
+    }
+
+    function testDenied() {
+      submitAttendance("9999");
+    }
+
+    async function toggleScanner() {
+      const readerEl = document.getElementById("reader");
+      if (!window.Html5Qrcode) {
+        alert("QR لائبریری لوڈ نہیں ہوئی؛ دستی ID استعمال کریں۔");
+        return;
+      }
+      if (!scanning) {
+        readerEl.style.display = "block";
+        scanner = new Html5Qrcode("reader");
+        try {
+          await scanner.start(
+            { facingMode: "environment" },
+            { fps: 10, qrbox: 220 },
+            (decodedText) => {
+              document.getElementById("studentId").value = decodedText.trim();
+              toggleScanner();
+              submitAttendance();
+            }
+          );
+          scanning = true;
+        } catch (e) {
+          readerEl.style.display = "none";
+          alert("کیمرہ اجازت یا HTTPS درکار ہے: " + e.message);
+        }
+      } else {
+        await scanner.stop();
+        await scanner.clear();
+        readerEl.style.display = "none";
+        scanning = false;
+      }
+    }
+
+    function renderLogs() {
+      const body = document.getElementById("logBody");
+      if (!logs.length) {
+        body.innerHTML = `<tr><td colspan="5" style="text-align:center;color:#64748b;">ابھی کوئی حاضری ریکارڈ نہیں ہوئی۔</td></tr>`;
+        return;
+      }
+      body.innerHTML = logs.map(r => `
+        <tr>
+          <td class="ltr">${r.time}</td>
+          <td class="ltr">${r.id}</td>
+          <td>${r.label}</td>
+          <td>${r.status}</td>
+          <td class="ltr">${r.server}</td>
+        </tr>
+      `).join("");
+    }
+
+    function clearLogs() {
+      logs.length = 0;
+      saveState();
+      renderLogs();
+    }
+
+    renderLogs();
+  </script>
+</body>
+</html>
