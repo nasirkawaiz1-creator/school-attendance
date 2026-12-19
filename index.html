@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>School Attendance Portal — 360 Analyze</title>
+  <title>School Attendance Portal — QR Card System</title>
   <style>
     :root {
       --bg: #f4f6fb;
@@ -24,7 +24,7 @@
       color: var(--text);
       padding: 16px;
     }
-    .wrap { max-width: 1020px; margin: 0 auto; }
+    .wrap { max-width: 1040px; margin: 0 auto; }
     .top {
       background: linear-gradient(135deg, var(--primary), #1e3a8a);
       color: #fff;
@@ -47,7 +47,7 @@
     }
     .grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(310px, 1fr));
       gap: 14px;
       margin-top: 14px;
     }
@@ -81,6 +81,7 @@
     }
     .btn-primary { background: var(--primary); color: #fff; }
     .btn-accent { background: var(--accent); color: #fff; }
+    .btn-ok { background: var(--ok); color: #fff; }
     .btn-danger { background: var(--err); color: #fff; }
     .btn-ghost { background: #e2e8f0; color: var(--text); }
     .profile-card {
@@ -103,13 +104,35 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 24px;
+      font-size: 22px;
       font-weight: 700;
       color: var(--primary);
       flex-shrink: 0;
     }
     .profile-meta .name { font-size: 16px; font-weight: 700; }
     .profile-meta .sub { font-size: 13px; color: var(--muted); margin-top: 2px; }
+    .qr-card {
+      margin-top: 12px;
+      border: 2px dashed var(--primary);
+      border-radius: 14px;
+      padding: 14px;
+      background: #f8fafc;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .qr-box {
+      width: 112px;
+      height: 112px;
+      background: #fff;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
     .status-box {
       margin-top: 10px;
       padding: 10px 12px;
@@ -121,39 +144,53 @@
       direction: ltr;
       text-align: left;
     }
+    .check-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .check-row input { width: auto; margin: 0; }
     table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
     th, td { border-bottom: 1px solid var(--border); padding: 9px 8px; text-align: right; vertical-align: middle; }
     th { background: #f8fafc; color: var(--muted); }
-    .row-photo {
-      width: 36px;
-      height: 36px;
-      border-radius: 8px;
-      object-fit: cover;
-      border: 1px solid var(--border);
-    }
-    .note { font-size: 12px; color: var(--muted); margin-top: 8px; }
+    .row-photo { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); }
     #reader { margin-top: 10px; border-radius: 10px; overflow: hidden; display: none; }
+    @media print {
+      body * { visibility: hidden; }
+      #printableCard, #printableCard * { visibility: visible; }
+      #printableCard {
+        position: fixed;
+        left: 24px;
+        top: 24px;
+        width: 340px;
+        border: 2px solid #0f4c81;
+      }
+    }
   </style>
   <script src="https://unpkg.com/html5-qrcode" defer></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js" defer></script>
 </head>
 <body>
   <div class="wrap">
     <div class="top">
       <div>
-        <h1>اسکول حاضری پورٹل (Barcode / QR + Student ID)</h1>
-        <p>پرنسپل لائیو ڈیمو — 360 Analyze | Rawalpindi</p>
+        <h1>اسکول حاضری پورٹل (QR Card + Instant Scan)</h1>
+        <p>پہلے QR کارڈ بنائیں، پھر اسکین کریں — 360 Analyze | Rawalpindi</p>
       </div>
       <div class="badge">Webhook: Live Connected</div>
     </div>
 
     <div class="grid">
       <div class="card">
-        <h2>1. بارکوڈ / QR اسکین اور حاضری</h2>
+        <h2>1. اسکینر اور فوری حاضری</h2>
         <label>ٹیچر PIN</label>
-        <input id="pin" class="ltr" value="1011" placeholder="1011" />
+        <input id="pin" class="ltr" value="1011" />
 
-        <label>طالب علم ID / بارکوڈ (اسکین یا دستی)</label>
-        <input id="studentId" class="ltr" value="STU-101" placeholder="STU-101" oninput="syncProfileCard()" />
+        <label>اسکین شدہ / دستی Student ID</label>
+        <input id="studentId" class="ltr" value="STU-101" oninput="syncAll()" />
 
         <label>حاضری اسٹیٹس</label>
         <select id="attStatus">
@@ -162,15 +199,20 @@
           <option value="Absent">Absent (غیر حاضر)</option>
         </select>
 
+        <label class="check-row">
+          <input id="autoSend" type="checkbox" checked />
+          اسکین ہوتے ہی خود بخود حاضری بھیج دیں
+        </label>
+
         <div class="btns">
-          <button class="btn-primary" onclick="submitAttendance()">حاضری بھیجیں</button>
-          <button class="btn-accent" onclick="toggleScanner()">کیمرہ بارکوڈ / QR</button>
+          <button class="btn-accent" onclick="toggleScanner()">کیمرہ سے QR اسکین کریں</button>
+          <button class="btn-ok" onclick="submitAttendance()">حاضری لگائیں</button>
           <button class="btn-danger" onclick="testDenied()">403 بلاک ٹیسٹ</button>
         </div>
 
         <div id="reader"></div>
 
-        <div class="profile-card" id="profileCard">
+        <div class="profile-card">
           <div id="profileAvatar" class="avatar">ZA</div>
           <div class="profile-meta">
             <div class="name" id="profileName">زین العابدین</div>
@@ -180,12 +222,11 @@
         </div>
 
         <div id="apiResponse" class="status-box">Ready for live demo...</div>
-        <div class="note">نوٹ: والدین کے واٹس ایپ الرٹس (GREEN-API) اگلے مرحلے میں فعال ہوں گے۔</div>
       </div>
 
       <div class="card">
-        <h2>2. نیا طالب علم اور فوٹو ایڈ کریں</h2>
-        <label>طالب علم ID (بارکوڈ نمبر)</label>
+        <h2>2. نیا طالب علم اور QR کارڈ جنریٹ</h2>
+        <label>طالب علم ID</label>
         <input id="newId" class="ltr" placeholder="STU-105" />
 
         <label>طالب علم کا نام</label>
@@ -198,256 +239,18 @@
         <input id="newPhoto" type="file" accept="image/*" capture="environment" />
 
         <div class="btns">
-          <button class="btn-primary" onclick="addStudent()">طالب علم شامل کریں</button>
-          <button class="btn-ghost" onclick="fillSample()">نمونہ ڈیٹا</button>
+          <button class="btn-primary" onclick="addAndGenerateCard()">سیو + QR کارڈ بنائیں</button>
+          <button class="btn-ghost" onclick="generateQrCard()">موجودہ ID کا QR بنائیں</button>
+          <button class="btn-ghost" onclick="window.print()">کارڈ پرنٹ کریں</button>
         </div>
 
-        <div class="note">یہ فوٹو اور ریکارڈ اس براؤزر میں محفوظ ہوتے ہیں؛ لائیو اسکول میں اسے Database / Google Drive سے جوڑا جا سکتا ہے۔</div>
-      </div>
-    </div>
-
-    <div class="card" style="margin-top:14px;">
-      <h2>3. آج کی حاضری اور طلبہ کی فہرست</h2>
-      <div class="btns">
-        <button class="btn-ghost" onclick="clearLogs()">لاگ صاف کریں</button>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th>فوٹو</th>
-            <th>وقت</th>
-            <th>ID</th>
-            <th>نام / کلاس</th>
-            <th>اسٹیٹس</th>
-            <th>سرور رسپانس</th>
-          </tr>
-        </thead>
-        <tbody id="logBody"></tbody>
-      </table>
-    </div>
-  </div>
-
-  <script>
-    const WEBHOOK_URL = "https://primary-production-34a63.up.railway.app/webhook/school-submit";
-    let scanner = null;
-    let scanning = false;
-
-    const students = JSON.parse(localStorage.getItem("school_students") || "null") || [
-      { id: "STU-101", name: "زین العابدین", cls: "6th - A", photo: "" },
-      { id: "STU-102", name: "عائشہ نور", cls: "6th - A", photo: "" }
-    ];
-    const logs = JSON.parse(localStorage.getItem("school_logs") || "[]");
-
-    function saveState() {
-      localStorage.setItem("school_students", JSON.stringify(students));
-      localStorage.setItem("school_logs", JSON.stringify(logs));
-    }
-
-    function initials(name) {
-      return (name || "ST").trim().split(/\s+/).slice(0, 2).map(w => w[0]).join("").toUpperCase();
-    }
-
-    function readFileAsDataUrl(file) {
-      return new Promise((resolve, reject) => {
-        const reader = new FileReader();
-        reader.onload = () => resolve(reader.result);
-        reader.onerror = reject;
-        reader.readAsDataURL(file);
-      });
-    }
-
-    function findStudent(id) {
-      return students.find(s => s.id.toLowerCase() === (id || "").trim().toLowerCase());
-    }
-
-    function renderAvatar(el, student) {
-      if (student && student.photo) {
-        el.innerHTML = `<img src="${student.photo}" alt="${student.name}" style="width:100%;height:100%;object-fit:cover;border-radius:10px;" />`;
-      } else {
-        el.textContent = initials(student ? student.name : "ST");
-      }
-    }
-
-    function syncProfileCard(lastStatusText = null) {
-      const id = document.getElementById("studentId").value.trim();
-      const student = findStudent(id);
-      const avatarEl = document.getElementById("profileAvatar");
-      const nameEl = document.getElementById("profileName");
-      const subEl = document.getElementById("profileSub");
-      const lastEl = document.getElementById("profileLast");
-
-      if (student) {
-        renderAvatar(avatarEl, student);
-        nameEl.textContent = student.name;
-        subEl.textContent = `ID: ${student.id} • Class: ${student.cls}`;
-      } else {
-        avatarEl.textContent = initials(id || "?");
-        nameEl.textContent = "غیر رجسٹرڈ کارڈ / ID";
-        subEl.textContent = `ID: ${id || "-"} • Class: -`;
-      }
-      if (lastStatusText) {
-        lastEl.textContent = lastStatusText;
-      }
-    }
-
-    function fillSample() {
-      document.getElementById("newId").value = "STU-" + (103 + students.length);
-      document.getElementById("newName").value = "حمزہ فاروق";
-      document.getElementById("newClass").value = "7th - B";
-    }
-
-    async function addStudent() {
-      const id = document.getElementById("newId").value.trim();
-      const name = document.getElementById("newName").value.trim();
-      const cls = document.getElementById("newClass").value.trim() || "General";
-      const file = document.getElementById("newPhoto").files[0];
-
-      if (!id || !name) {
-        alert("براہِ کرم طالب علم ID اور نام درج کریں۔");
-        return;
-      }
-
-      let photo = "";
-      if (file) {
-        photo = await readFileAsDataUrl(file);
-      }
-
-      const existingIdx = students.findIndex(s => s.id.toLowerCase() === id.toLowerCase());
-      const record = { id, name, cls, photo: photo || (existingIdx >= 0 ? students[existingIdx].photo : "") };
-      if (existingIdx >= 0) {
-        students[existingIdx] = record;
-      } else {
-        students.unshift(record);
-      }
-
-      saveState();
-      document.getElementById("studentId").value = id;
-      document.getElementById("newId").value = "";
-      document.getElementById("newName").value = "";
-      document.getElementById("newClass").value = "";
-      document.getElementById("newPhoto").value = "";
-      syncProfileCard("پروفائل محفوظ ہو گیا");
-      renderLogs();
-      alert("طالب علم محفوظ ہو گیا: " + name + " (" + id + ")");
-    }
-
-    async function submitAttendance(overridePin = null) {
-      const pin = (overridePin ?? document.getElementById("pin").value).trim();
-      const studentId = document.getElementById("studentId").value.trim();
-      const status = document.getElementById("attStatus").value;
-      if (!pin || !studentId) {
-        alert("PIN اور Student ID لازمی ہیں۔");
-        return;
-      }
-
-      const student = findStudent(studentId);
-      const label = student ? `${student.name} (${student.cls})` : "Registered Student";
-      const photo = student ? student.photo : "";
-      const url = `${WEBHOOK_URL}?pin=${encodeURIComponent(pin)}&student_id=${encodeURIComponent(studentId)}&status=${encodeURIComponent(status)}`;
-
-      syncProfileCard("حاضری بھیجی جا رہی ہے...");
-      const box = document.getElementById("apiResponse");
-      box.textContent = "Sending request to Railway webhook...";
-
-      try {
-        const res = await fetch(url, { method: "GET" });
-        const text = await res.text();
-        box.textContent = `HTTP ${res.status}\n${text}`;
-        const finalStatus = res.status === 403 ? "403 Denied" : status;
-        const time = new Date().toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-
-        logs.unshift({ time, id: studentId, label, photo, status: finalStatus, server: `HTTP ${res.status}` });
-        saveState();
-        syncProfileCard(`آخری اسٹیٹس: ${finalStatus} (${time})`);
-        renderLogs();
-      } catch (err) {
-        box.textContent = "Network/CORS Error: " + err.message;
-        const time = new Date().toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        logs.unshift({ time, id: studentId, label, photo, status, server: "Check CORS/Webhook" });
-        saveState();
-        syncProfileCard("نیٹ ورک/CORS ایرر");
-        renderLogs();
-      }
-    }
-
-    function testDenied() {
-      submitAttendance("9999");
-    }
-
-    async function toggleScanner() {
-      const readerEl = document.getElementById("reader");
-      if (!window.Html5Qrcode) {
-        alert("اسکینر لائبریری لوڈ نہیں ہوئی؛ دستی ID استعمال کریں۔");
-        return;
-      }
-      if (!scanning) {
-        readerEl.style.display = "block";
-        scanner = new Html5Qrcode("reader");
-        const formats = window.Html5QrcodeSupportedFormats ? [
-          Html5QrcodeSupportedFormats.QR_CODE,
-          Html5QrcodeSupportedFormats.CODE_128,
-          Html5QrcodeSupportedFormats.CODE_39,
-          Html5QrcodeSupportedFormats.EAN_13,
-          Html5QrcodeSupportedFormats.EAN_8
-        ] : undefined;
-
-        try {
-          await scanner.start(
-            { facingMode: "environment" },
-            { fps: 10, qrbox: { width: 260, height: 140 }, formatsToSupport: formats },
-            (decodedText) => {
-              document.getElementById("studentId").value = decodedText.trim();
-              syncProfileCard("کارڈ اسکین ہو گیا");
-              toggleScanner();
-              submitAttendance();
-            }
-          );
-          scanning = true;
-        } catch (e) {
-          readerEl.style.display = "none";
-          alert("کیمرہ اجازت یا HTTPS درکار ہے: " + e.message);
-        }
-      } else {
-        await scanner.stop();
-        await scanner.clear();
-        readerEl.style.display = "none";
-        scanning = false;
-      }
-    }
-
-    function renderLogs() {
-      const body = document.getElementById("logBody");
-      if (!logs.length) {
-        body.innerHTML = `<tr><td colspan="6" style="text-align:center;color:#64748b;">ابھی کوئی حاضری ریکارڈ نہیں ہوئی۔</td></tr>`;
-        return;
-      }
-      body.innerHTML = logs.map(r => {
-        const student = findStudent(r.id);
-        const imgSrc = r.photo || (student && student.photo) || "";
-        const photoCell = imgSrc
-          ? `<img class="row-photo" src="${imgSrc}" alt="${r.id}" />`
-          : `<div class="avatar" style="width:36px;height:36px;font-size:12px;">${initials(r.label)}</div>`;
-        return `
-          <tr>
-            <td>${photoCell}</td>
-            <td class="ltr">${r.time}</td>
-            <td class="ltr">${r.id}</td>
-            <td>${r.label}</td>
-            <td>${r.status}</td>
-            <td class="ltr">${r.server}</td>
-          </tr>
-        `;
-      }).join("");
-    }
-
-    function clearLogs() {
-      logs.length = 0;
-      saveState();
-      renderLogs();
-    }
-
-    syncProfileCard();
-    renderLogs();
-  </script>
-</body>
-</html>
+        <div id="printableCard" class="qr-card">
+          <div style="display:flex;gap:10px;align-items:center;">
+            <div id="cardPhoto" class="avatar" style="width:58px;height:58px;font-size:18px;">ZA</div>
+            <div>
+              <div id="cardName" style="font-weight:700;font-size:15px;">زین العابدین</div>
+              <div id="cardMeta" style="font-size:12px;color:#475569;">STU-101 • 6th - A</div>
+              <div style="font-size:11px;color:#0f4c81;margin-top:4px;">Scan for Attendance</div>
+            </div>
+          </div>
+          <div id="qrBox" class="qr
