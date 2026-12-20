@@ -67,6 +67,13 @@
     .role-pills button { border:1px solid #cbd5e1; background:#f8fafc; color:#0f172a; border-radius:8px; padding:6px 10px; font-size:12px; font-weight:700; cursor:pointer; }
     .role-pills button.active { background:var(--teal); color:#fff; border-color:var(--teal); }
     [hidden] { display:none !important; }
+
+    @media print {
+      body > *:not(#staffQrModal) { display:none !important; }
+      #staffQrModal { position:static !important; background:#fff !important; padding:0 !important; }
+      #staffQrModal .modal { box-shadow:none !important; border:0 !important; max-width:340px !important; margin:0 auto !important; }
+      #sqClose, #sqPrint { display:none !important; }
+    }
   </style>
 </head>
 <body>
@@ -207,7 +214,7 @@
   <section id="view-staff" hidden>
     <div class="card" style="padding:12px 16px">
       <div class="row" style="gap:8px">
-        <button type="button" class="btn navy sm" id="subBtnAtt">Teacher Status &amp; QR</button>
+        <button type="button" class="btn navy sm" id="subBtnAtt">Teachers &amp; QR Cards</button>
         <button type="button" class="btn ghost sm" id="subBtnSal">Salary</button>
       </div>
     </div>
@@ -247,17 +254,10 @@
 
       <div class="card">
         <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
-          <strong>Teacher QR Attendance (Time In / Time Out)</strong>
+          <strong>Teacher Attendance Log (Updated via Front QR Scanner)</strong>
           <div class="row" style="gap:6px">
-            <button class="btn navy sm" id="sdCamToggleBtn" type="button">Scan QR Camera</button>
-            <input id="sdQrInput" placeholder="SCH-DEMO-01|STF-01" style="width:190px" />
-            <button class="btn sm" id="sdQrBtn" type="button">Scan Teacher</button>
+            <button class="btn navy sm" id="goFrontScanBtn" type="button">Open Front QR Scanner</button>
           </div>
-        </div>
-        <div id="sdCamBox" class="viewer" style="max-width:340px;margin:8px 0" hidden>
-          <video id="sdVideo" playsinline muted></video>
-          <div class="frame"></div>
-          <div class="idle" id="sdIdle">Teacher camera off</div>
         </div>
         <div class="msg" id="sdAttMsg"></div>
         <div class="tw" id="sdAttTable"></div>
@@ -381,7 +381,6 @@
 
   function logout(errText) {
     stopCamera();
-    if (typeof window.stopStaffCamera === 'function') window.stopStaffCamera();
     auth = null; cache = { attendance: null, fees: null, parents: null, staff: null };
     try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
     $('topBar').hidden = true; $('mainWrap').hidden = true; $('loginView').hidden = false;
@@ -420,7 +419,6 @@
     ['scan', 'attendance', 'fees', 'parents', 'staff'].forEach(function (v) { $('view-' + v).hidden = v !== name; });
     document.querySelectorAll('.nav button[data-view]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-view') === name); });
     if (name !== 'scan') stopCamera();
-    if (name !== 'staff' && typeof window.stopStaffCamera === 'function') window.stopStaffCamera();
     if (name === 'attendance' && typeof window.renderTeacherAttendanceMirror === 'function') window.renderTeacherAttendanceMirror();
     if (name !== 'scan' && cache[name] === null) loaders[name]();
   }
@@ -663,7 +661,6 @@
       secSal.hidden = isAtt;
       bAtt.className = 'btn sm ' + (isAtt ? 'navy' : 'ghost');
       bSal.className = 'btn sm ' + (!isAtt ? 'navy' : 'ghost');
-      if (!isAtt && typeof window.stopStaffCamera === 'function') window.stopStaffCamera();
     }
     bAtt.addEventListener('click', function () { showSub('att'); });
     bSal.addEventListener('click', function () { showSub('sal'); });
@@ -673,7 +670,6 @@
   (function initStaffQrModule() {
     var DIR_KEY = 'school_hub_staff_dir_v1';
     var ATT_KEY = 'school_hub_staff_att_v1';
-    var sdStream = null, sdRaf = 0, sdLastTick = 0, sdSeen = {};
 
     function getRows(k) { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } }
     function setRows(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
@@ -827,46 +823,10 @@
       return { ok: ok, text: outText };
     };
 
-    function stopStaffCamera() {
-      if (sdRaf) cancelAnimationFrame(sdRaf); sdRaf = 0;
-      if (sdStream) { sdStream.getTracks().forEach(function (t) { t.stop(); }); sdStream = null; }
-      if ($('sdVideo')) $('sdVideo').srcObject = null;
-      if ($('sdCamBox')) $('sdCamBox').hidden = true;
-      if ($('sdIdle')) $('sdIdle').hidden = false;
-      if ($('sdCamToggleBtn')) $('sdCamToggleBtn').textContent = 'Scan QR Camera';
-    }
-    window.stopStaffCamera = stopStaffCamera;
-
-    function sdTick(ts) {
-      if (!sdStream) return; sdRaf = requestAnimationFrame(sdTick);
-      if (ts - sdLastTick < 140) return; sdLastTick = ts;
-      var v = $('sdVideo'); if (!v || !v.videoWidth) return;
-      var c = $('work'); c.width = 480; c.height = 480;
-      var cx = c.getContext('2d', { willReadFrequently: true }); cx.drawImage(v, 0, 0, 480, 480);
-      var img = cx.getImageData(0, 0, 480, 480);
-      var code = window.jsQR ? window.jsQR(img.data, 480, 480, { inversionAttempts: 'dontInvert' }) : null;
-      if (code && code.data) {
-        var raw = String(code.data).trim(), now = Date.now();
-        if (sdSeen[raw] && now - sdSeen[raw] < COOLDOWN_MS) return;
-        sdSeen[raw] = now;
-        if ($('sdQrInput')) $('sdQrInput').value = raw;
-        window.scanStaffInSalaryTab(raw);
-      }
-    }
-
-    if ($('sdCamToggleBtn')) {
-      $('sdCamToggleBtn').addEventListener('click', function () {
-        if (sdStream) { stopStaffCamera(); return; }
-        if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { msg('sdAttMsg', 'Camera not supported.', 'err'); return; }
-        $('sdCamBox').hidden = false;
-        navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }).then(function (s) {
-          sdStream = s; var v = $('sdVideo'); v.srcObject = s; v.setAttribute('playsinline', 'true'); return v.play().catch(function () {});
-        }).then(function () {
-          if (!sdStream) return;
-          $('sdIdle').hidden = true;
-          $('sdCamToggleBtn').textContent = 'Stop Camera';
-          sdLastTick = 0; sdRaf = requestAnimationFrame(sdTick);
-        }).catch(function () { msg('sdAttMsg', 'Camera permission denied.', 'err'); stopStaffCamera(); });
+    if ($('goFrontScanBtn')) {
+      $('goFrontScanBtn').addEventListener('click', function () {
+        selectView('scan');
+        startCamera();
       });
     }
 
@@ -947,7 +907,6 @@
 
     if ($('sqClose')) $('sqClose').addEventListener('click', function () { $('staffQrModal').hidden = true; });
     if ($('sqPrint')) $('sqPrint').addEventListener('click', function () { window.print(); });
-    if ($('sdQrBtn')) $('sdQrBtn').addEventListener('click', function () { window.scanStaffInSalaryTab($('sdQrInput').value); });
 
     renderDir();
     renderAtt();
