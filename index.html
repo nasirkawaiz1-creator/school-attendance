@@ -176,71 +176,82 @@
   </section>
 
   <section id="view-staff" hidden>
-    <div class="card">
-      <strong>Add Salary / Staff Entry</strong>
-      <form id="sForm" class="row" style="margin-top:8px" autocomplete="off">
-        <div class="field"><label for="sDate">Date</label><input id="sDate" type="date" required /></div>
-        <div class="field"><label for="sId">Staff ID</label><input id="sId" list="staffDirIds" required /></div>
-        <div class="field"><label for="sName">Staff Name</label><input id="sName" required /></div>
-        <div class="field"><label for="sRole">Role</label><input id="sRole" /></div>
-        <div class="field"><label for="sMonth">For Month</label><input id="sMonth" required /></div>
-        <div class="field"><label for="sType">Type</label><select id="sType"><option>Salary</option><option>Advance</option><option>Bonus</option><option>Deduction</option></select></div>
-        <div class="field"><label for="sAmount">Amount</label><input id="sAmount" type="number" min="0" step="1" required /></div>
-        <div class="field"><label for="sNote">Note</label><input id="sNote" /></div>
-        <div><button class="btn navy" type="submit">Save Entry</button></div>
-      </form>
-      <datalist id="staffDirIds"></datalist>
-      <div class="msg" id="sMsg"></div>
-    </div>
-    <div class="card">
-      <div class="row" style="margin-bottom:8px">
-        <div class="field"><label for="sSearch">Search Staff / Month</label><input id="sSearch" placeholder="Name, ID or Month" /></div>
-        <div><button class="btn ghost" id="sCsv" type="button">CSV</button></div>
+    <div class="card" style="padding:12px 16px">
+      <div class="row" style="gap:8px">
+        <button type="button" class="btn navy sm" id="subBtnAtt">Staff Attendance</button>
+        <button type="button" class="btn ghost sm" id="subBtnSal">Staff Salary</button>
       </div>
-      <div class="stats" id="sStats"></div><div class="tw" id="sTable"></div>
     </div>
 
-    <div class="card">
-      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
-        <strong>Teachers &amp; Staff Directory (Joining / Ending / Salary)</strong>
-        <div class="row" style="gap:6px">
-          <button class="btn ghost sm" type="button" id="sdTplBtn">Download Template</button>
-          <label class="btn navy sm" style="margin:0;cursor:pointer">
-            Import CSV
-            <input type="file" id="sdCsvFile" accept=".csv,text/csv" hidden />
-          </label>
+    <div id="staffSubAttendance">
+      <div class="card">
+        <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+          <strong>Teachers &amp; Staff Directory (Joining / Ending / Salary)</strong>
+          <div class="row" style="gap:6px">
+            <button class="btn ghost sm" type="button" id="sdTplBtn">Download Template</button>
+            <label class="btn navy sm" style="margin:0;cursor:pointer">
+              Import CSV
+              <input type="file" id="sdCsvFile" accept=".csv,text/csv" hidden />
+            </label>
+          </div>
         </div>
-      </div>
-      <form id="staffDirForm" class="row" style="margin-top:8px" autocomplete="off">
-        <div class="field"><label for="sdId">Staff ID</label><input id="sdId" placeholder="STF-01" required /></div>
-        <div class="field"><label for="sdName">Name</label><input id="sdName" required /></div>
-        <div class="field"><label for="sdRole">Role</label><input id="sdRole" placeholder="Teacher" required /></div>
-        <div class="field"><label for="sdJoin">Joining Date</label><input id="sdJoin" type="date" required /></div>
-        <div class="field"><label for="sdEnd">Ending Date</label><input id="sdEnd" type="date" /></div>
-        <div class="field"><label for="sdSalary">Salary</label><input id="sdSalary" type="number" min="0" step="1" placeholder="25000" /></div>
-        <div class="field">
-          <label for="sdStatus">Status</label>
-          <select id="sdStatus"><option value="Active">Active</option><option value="Left">Left</option></select>
+        <form id="staffDirForm" class="row" style="margin-top:8px" autocomplete="off">
+          <div class="field"><label for="sdId">Staff ID</label><input id="sdId" placeholder="STF-01" required /></div>
+          <div class="field"><label for="sdName">Name</label><input id="sdName" required /></div>
+          <div class="field"><label for="sdRole">Role</label><input id="sdRole" placeholder="Teacher" required /></div>
+          <div class="field"><label for="sdJoin">Joining Date</label><input id="sdJoin" type="date" required /></div>
+          <div class="field"><label for="sdEnd">Ending Date</label><input id="sdEnd" type="date" /></div>
+          <div class="field"><label for="sdSalary">Salary</label><input id="sdSalary" type="number" min="0" step="1" placeholder="25000" /></div>
+          <div class="field">
+            <label for="sdStatus">Status</label>
+            <select id="sdStatus"><option value="Active">Active</option><option value="Left">Left</option></select>
+          </div>
+          <div><button class="btn navy" type="submit">Save Teacher</button></div>
+        </form>
+        <div class="msg" id="sdMsg"></div>
+        <div class="row" style="margin-top:8px">
+          <div class="field"><label for="sdSearch">Search Directory</label><input id="sdSearch" placeholder="ID, Name or Role" /></div>
         </div>
-        <div><button class="btn navy" type="submit">Save Teacher</button></div>
-      </form>
-      <div class="msg" id="sdMsg"></div>
-      <div class="row" style="margin-top:8px">
-        <div class="field"><label for="sdSearch">Search Directory</label><input id="sdSearch" placeholder="ID, Name or Role" /></div>
+        <div class="tw" id="sdTable" style="margin-top:8px"></div>
       </div>
-      <div class="tw" id="sdTable" style="margin-top:8px"></div>
+
+      <div class="card">
+        <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+          <strong>Staff QR Attendance (Time In / Time Out)</strong>
+          <div class="row" style="gap:6px">
+            <input id="sdQrInput" placeholder="SCH-DEMO-01|STF-01" style="width:220px" />
+            <button class="btn sm" id="sdQrBtn" type="button">Scan Staff</button>
+          </div>
+        </div>
+        <div class="msg" id="sdAttMsg"></div>
+        <div class="tw" id="sdAttTable"></div>
+      </div>
     </div>
 
-    <div class="card">
-      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
-        <strong>Staff QR Attendance (Time In / Time Out)</strong>
-        <div class="row" style="gap:6px">
-          <input id="sdQrInput" placeholder="SCH-DEMO-01|STF-01" style="width:220px" />
-          <button class="btn sm" id="sdQrBtn" type="button">Scan Staff</button>
-        </div>
+    <div id="staffSubSalary" hidden>
+      <div class="card">
+        <strong>Add Salary / Staff Entry</strong>
+        <form id="sForm" class="row" style="margin-top:8px" autocomplete="off">
+          <div class="field"><label for="sDate">Date</label><input id="sDate" type="date" required /></div>
+          <div class="field"><label for="sId">Staff ID</label><input id="sId" list="staffDirIds" required /></div>
+          <div class="field"><label for="sName">Staff Name</label><input id="sName" required /></div>
+          <div class="field"><label for="sRole">Role</label><input id="sRole" /></div>
+          <div class="field"><label for="sMonth">For Month</label><input id="sMonth" required /></div>
+          <div class="field"><label for="sType">Type</label><select id="sType"><option>Salary</option><option>Advance</option><option>Bonus</option><option>Deduction</option></select></div>
+          <div class="field"><label for="sAmount">Amount</label><input id="sAmount" type="number" min="0" step="1" required /></div>
+          <div class="field"><label for="sNote">Note</label><input id="sNote" /></div>
+          <div><button class="btn navy" type="submit">Save Entry</button></div>
+        </form>
+        <datalist id="staffDirIds"></datalist>
+        <div class="msg" id="sMsg"></div>
       </div>
-      <div class="msg" id="sdAttMsg"></div>
-      <div class="tw" id="sdAttTable"></div>
+      <div class="card">
+        <div class="row" style="margin-bottom:8px">
+          <div class="field"><label for="sSearch">Search Staff / Month</label><input id="sSearch" placeholder="Name, ID or Month" /></div>
+          <div><button class="btn ghost" id="sCsv" type="button">CSV</button></div>
+        </div>
+        <div class="stats" id="sStats"></div><div class="tw" id="sTable"></div>
+      </div>
     </div>
   </section>
 </main>
@@ -294,7 +305,7 @@
     var g = function (t) { return p.filter(function (x) { return x.type === t; })[0].value; };
     return { iso: g('year') + '-' + g('month') + '-' + g('day'), monthLabel: new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Karachi', month: 'short', year: 'numeric' }).format(new Date()) };
   }
-  function msg(id, text, kind) { var el = $(id); el.textContent = text || ''; el.className = 'msg' + (kind ? ' ' + kind : ''); }
+  function msg(id, text, kind) { var el = $(id); if (!el) return; el.textContent = text || ''; el.className = 'msg' + (kind ? ' ' + kind : ''); }
   function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
   function stat(parent, title, value) {
     var d = document.createElement('div'); d.className = 'stat';
@@ -306,9 +317,7 @@
     return SUBMIT_API + '?' + q.toString();
   }
 
-  function checkLogin() {
-    return Promise.resolve({ ok: true });
-  }
+  function checkLogin() { return Promise.resolve({ ok: true }); }
   function adminApi(module, action, data) {
     return fetch(ADMIN_API, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
@@ -424,12 +433,21 @@
     var p = parseQr(raw, auth.school_id), now = Date.now(), key = p.ok ? p.student_id : 'x:' + raw;
     if (lastSeen[key] && now - lastSeen[key] < COOLDOWN_MS) return; lastSeen[key] = now;
     if (!p.ok) { setResult('bad', p.error, '', ''); return; }
-    if (/^STF-/i.test(p.student_id) && typeof window.scanStaffInSalaryTab === 'function') {
-      var res = window.scanStaffInSalaryTab(p.student_id);
-      setResult(res.ok ? 'ok' : 'already', res.text, 'Staff Time In/Out', '');
-      pushHistory(p.student_id + ' — ' + res.text);
+
+    var dirRows = [];
+    try { dirRows = JSON.parse(localStorage.getItem('school_hub_staff_dir_v1')) || []; } catch (e) {}
+    var scanIdUpper = String(p.student_id || '').toUpperCase();
+    var isStaff = /^STF-/i.test(scanIdUpper) || dirRows.some(function (r) {
+      return String(r.id || '').toUpperCase() === scanIdUpper;
+    });
+
+    if (isStaff && typeof window.scanStaffInSalaryTab === 'function') {
+      var res = window.scanStaffInSalaryTab(scanIdUpper);
+      setResult(res.ok ? 'ok' : 'already', res.text, 'Staff Attendance Sheet', '');
+      pushHistory(scanIdUpper + ' — ' + res.text);
       return;
     }
+
     busy = true; setResult('already', 'Checking…', p.student_id, '');
     fetch(buildSubmitUrl(auth.school_id, auth.pin, p.student_id), { method: 'GET', cache: 'no-store' }).then(function (res) {
       return res.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (e) {} return { status: res.status, body: j }; });
@@ -567,6 +585,21 @@
     adminApi('staff', 'add', data).then(function () { msg('sMsg', 'Saved.', 'ok'); ['sId', 'sName', 'sRole', 'sAmount', 'sNote'].forEach(function (id) { $(id).value = ''; }); return sLoad(); }).catch(function () { msg('sMsg', 'Admin webhook not connected yet.', 'err'); });
   });
 
+  (function initStaffSubTabs() {
+    var bAtt = $('subBtnAtt'), bSal = $('subBtnSal'), secAtt = $('staffSubAttendance'), secSal = $('staffSubSalary');
+    if (!bAtt || !bSal || !secAtt || !secSal) return;
+    function showSub(tab) {
+      var isAtt = tab === 'att';
+      secAtt.hidden = !isAtt;
+      secSal.hidden = isAtt;
+      bAtt.className = 'btn sm ' + (isAtt ? 'navy' : 'ghost');
+      bSal.className = 'btn sm ' + (!isAtt ? 'navy' : 'ghost');
+    }
+    bAtt.addEventListener('click', function () { showSub('att'); });
+    bSal.addEventListener('click', function () { showSub('sal'); });
+    showSub('att');
+  })();
+
   (function initStaffQrModule() {
     var DIR_KEY = 'school_hub_staff_dir_v1';
     var ATT_KEY = 'school_hub_staff_att_v1';
@@ -597,6 +630,7 @@
 
     function syncDatalist(rows) {
       var dl = $('staffDirIds');
+      if (!dl) return;
       clear(dl);
       rows.forEach(function (r) {
         var o = document.createElement('option');
@@ -618,11 +652,12 @@
     function renderDir() {
       var allRows = getRows(DIR_KEY);
       syncDatalist(allRows);
-      var q = norm($('sdSearch').value).trim();
+      var q = $('sdSearch') ? norm($('sdSearch').value).trim() : '';
       var rows = allRows.filter(function (r) {
         return !q || norm(r.id).indexOf(q) !== -1 || norm(r.name).indexOf(q) !== -1 || norm(r.role).indexOf(q) !== -1;
       });
       var el = $('sdTable');
+      if (!el) return;
       clear(el);
       if (!rows.length) { el.innerHTML = '<div style="padding:12px;color:#64748b">No staff records.</div>'; return; }
 
@@ -652,10 +687,12 @@
     }
 
     function renderAtt() {
+      var el = $('sdAttTable');
+      if (!el) return;
       var rows = getRows(ATT_KEY).slice().reverse().map(function (r) {
         return Object.assign({}, r, { duration: calcDuration(r.time_in, r.time_out) });
       });
-      renderTable($('sdAttTable'), [
+      renderTable(el, [
         { key: 'date', label: 'Date' },
         { key: 'id', label: 'ID' },
         { key: 'name', label: 'Name' },
@@ -669,7 +706,7 @@
     window.scanStaffInSalaryTab = function (raw) {
       var clean = String(raw || '').trim();
       var id = (clean.indexOf('|') > -1 ? clean.split('|').pop() : clean).trim().toUpperCase();
-      var staff = getRows(DIR_KEY).find(function (r) { return r.id === id; });
+      var staff = getRows(DIR_KEY).find(function (r) { return String(r.id || '').toUpperCase() === id; });
       if (!staff) {
         msg('sdAttMsg', 'Staff not found: ' + id, 'err');
         return { ok: false, text: 'Staff not found: ' + id };
@@ -681,7 +718,7 @@
       }
       var logs = getRows(ATT_KEY);
       var now = nowPkt();
-      var row = logs.find(function (r) { return r.date === today && r.id === id; });
+      var row = logs.find(function (r) { return r.date === today && r.id === staff.id; });
       var outText = '', ok = true;
       if (!row) {
         logs.push({ date: today, id: staff.id, name: staff.name, time_in: now, time_out: '', status: 'Time In' });
@@ -701,81 +738,89 @@
       return { ok: ok, text: outText };
     };
 
-    $('sId').addEventListener('input', function () {
-      var id = $('sId').value.trim().toUpperCase();
-      var r = getRows(DIR_KEY).find(function (x) { return x.id === id; });
-      if (r) {
-        $('sName').value = r.name || '';
-        $('sRole').value = r.role || '';
-        if (r.salary && !$('sAmount').value) $('sAmount').value = r.salary;
-      }
-    });
-
-    $('sdSearch').addEventListener('input', renderDir);
-
-    $('sdTplBtn').addEventListener('click', function () {
-      downloadCsv(
-        'staff_template.csv',
-        ['id', 'name', 'role', 'joining', 'ending', 'salary', 'status'],
-        [['STF-01', 'Ali Raza', 'Teacher', '2026-01-10', '', '35000', 'Active']]
-      );
-    });
-
-    $('sdCsvFile').addEventListener('change', function (e) {
-      var file = e.target.files && e.target.files[0];
-      if (!file) return;
-      var reader = new FileReader();
-      reader.onload = function () {
-        var lines = String(reader.result || '').split(/\r?\n/).filter(function (l) { return l.trim(); });
-        if (lines.length < 2) { msg('sdMsg', 'CSV has no rows.', 'err'); return; }
-        var dir = getRows(DIR_KEY), count = 0;
-        for (var i = 1; i < lines.length; i++) {
-          var c = parseCsvLine(lines[i]);
-          var id = String(c[0] || '').trim().toUpperCase();
-          if (!id) continue;
-          var entry = {
-            id: id,
-            name: c[1] || id,
-            role: c[2] || 'Teacher',
-            joining: c[3] || '',
-            ending: c[4] || '',
-            salary: num(c[5] || 0),
-            status: c[6] || 'Active'
-          };
-          var idx = dir.findIndex(function (x) { return x.id === id; });
-          if (idx > -1) dir[idx] = entry; else dir.push(entry);
-          count++;
+    if ($('sId')) {
+      $('sId').addEventListener('input', function () {
+        var id = $('sId').value.trim().toUpperCase();
+        var r = getRows(DIR_KEY).find(function (x) { return String(x.id || '').toUpperCase() === id; });
+        if (r) {
+          $('sName').value = r.name || '';
+          $('sRole').value = r.role || '';
+          if (r.salary && !$('sAmount').value) $('sAmount').value = r.salary;
         }
-        setRows(DIR_KEY, dir);
-        msg('sdMsg', 'Imported ' + count + ' staff records.', 'ok');
+      });
+    }
+
+    if ($('sdSearch')) $('sdSearch').addEventListener('input', renderDir);
+
+    if ($('sdTplBtn')) {
+      $('sdTplBtn').addEventListener('click', function () {
+        downloadCsv(
+          'staff_template.csv',
+          ['id', 'name', 'role', 'joining', 'ending', 'salary', 'status'],
+          [['STF-01', 'Ali Raza', 'Teacher', '2026-01-10', '', '35000', 'Active']]
+        );
+      });
+    }
+
+    if ($('sdCsvFile')) {
+      $('sdCsvFile').addEventListener('change', function (e) {
+        var file = e.target.files && e.target.files[0];
+        if (!file) return;
+        var reader = new FileReader();
+        reader.onload = function () {
+          var lines = String(reader.result || '').split(/\r?\n/).filter(function (l) { return l.trim(); });
+          if (lines.length < 2) { msg('sdMsg', 'CSV has no rows.', 'err'); return; }
+          var dir = getRows(DIR_KEY), count = 0;
+          for (var i = 1; i < lines.length; i++) {
+            var c = parseCsvLine(lines[i]);
+            var id = String(c[0] || '').trim().toUpperCase();
+            if (!id) continue;
+            var entry = {
+              id: id,
+              name: c[1] || id,
+              role: c[2] || 'Teacher',
+              joining: c[3] || '',
+              ending: c[4] || '',
+              salary: num(c[5] || 0),
+              status: c[6] || 'Active'
+            };
+            var idx = dir.findIndex(function (x) { return x.id === id; });
+            if (idx > -1) dir[idx] = entry; else dir.push(entry);
+            count++;
+          }
+          setRows(DIR_KEY, dir);
+          msg('sdMsg', 'Imported ' + count + ' staff records.', 'ok');
+          renderDir();
+          e.target.value = '';
+        };
+        reader.readAsText(file);
+      });
+    }
+
+    if ($('staffDirForm')) {
+      $('staffDirForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var entry = {
+          id: $('sdId').value.trim().toUpperCase(),
+          name: $('sdName').value.trim(),
+          role: $('sdRole').value.trim(),
+          joining: $('sdJoin').value,
+          ending: $('sdEnd').value,
+          salary: num($('sdSalary') && $('sdSalary').value),
+          status: $('sdStatus').value
+        };
+        var rows = getRows(DIR_KEY);
+        var i = rows.findIndex(function (r) { return r.id === entry.id; });
+        if (i > -1) rows[i] = entry; else rows.push(entry);
+        setRows(DIR_KEY, rows);
+        msg('sdMsg', 'Saved ' + entry.id + '.', 'ok');
         renderDir();
-        e.target.value = '';
-      };
-      reader.readAsText(file);
-    });
+      });
+    }
 
-    $('staffDirForm').addEventListener('submit', function (e) {
-      e.preventDefault();
-      var entry = {
-        id: $('sdId').value.trim().toUpperCase(),
-        name: $('sdName').value.trim(),
-        role: $('sdRole').value.trim(),
-        joining: $('sdJoin').value,
-        ending: $('sdEnd').value,
-        salary: num($('sdSalary').value),
-        status: $('sdStatus').value
-      };
-      var rows = getRows(DIR_KEY);
-      var i = rows.findIndex(function (r) { return r.id === entry.id; });
-      if (i > -1) rows[i] = entry; else rows.push(entry);
-      setRows(DIR_KEY, rows);
-      msg('sdMsg', 'Saved ' + entry.id + '.', 'ok');
-      renderDir();
-    });
-
-    $('sqClose').addEventListener('click', function () { $('staffQrModal').hidden = true; });
-    $('sqPrint').addEventListener('click', function () { window.print(); });
-    $('sdQrBtn').addEventListener('click', function () { window.scanStaffInSalaryTab($('sdQrInput').value); });
+    if ($('sqClose')) $('sqClose').addEventListener('click', function () { $('staffQrModal').hidden = true; });
+    if ($('sqPrint')) $('sqPrint').addEventListener('click', function () { window.print(); });
+    if ($('sdQrBtn')) $('sdQrBtn').addEventListener('click', function () { window.scanStaffInSalaryTab($('sdQrInput').value); });
 
     renderDir();
     renderAtt();
