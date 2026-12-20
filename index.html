@@ -432,38 +432,63 @@
   }
 
   function onCode(raw) {
-    var p = parseQr(raw, auth.school_id), now = Date.now(), key = p.ok ? p.student_id : 'x:' + raw;
-    if (lastSeen[key] && now - lastSeen[key] < COOLDOWN_MS) return; lastSeen[key] = now;
-    if (!p.ok) { setResult('bad', p.error, '', ''); return; }
+    var p = parseQr(raw, auth.school_id), now = Date.now();
+    var rawKey = String(raw || '').trim();
+    if (lastSeen[rawKey] && now - lastSeen[rawKey] < 3500) return;
+    lastSeen[rawKey] = now;
+
+    if (!p.ok) {
+      setResult('bad', '✗ ' + p.error, rawKey, '');
+      return;
+    }
 
     var dirRows = [];
     try { dirRows = JSON.parse(localStorage.getItem('school_hub_staff_dir_v1')) || []; } catch (e) {}
     var scanIdUpper = String(p.student_id || '').toUpperCase();
-    var isStaff = /^STF-/i.test(scanIdUpper) || dirRows.some(function (r) {
+    var matchedStaff = dirRows.find(function (r) {
       return String(r.id || '').toUpperCase() === scanIdUpper;
     });
 
-    if (isStaff && typeof window.scanStaffInSalaryTab === 'function') {
+    if ((/^STF-/i.test(scanIdUpper) || matchedStaff) && typeof window.scanStaffInSalaryTab === 'function') {
       var res = window.scanStaffInSalaryTab(scanIdUpper);
-      setResult(res.ok ? 'ok' : 'already', res.text, 'Staff Attendance Sheet', '');
-      pushHistory(scanIdUpper + ' — ' + res.text);
+      if (!matchedStaff) {
+        setResult('bad', '✗ Staff not in directory', 'Add ' + scanIdUpper + ' in Salary / Staff first', '');
+        pushHistory(scanIdUpper + ' — Not in directory');
+        return;
+      }
+      var icon = res.ok ? '✓ ' : '• ';
+      setResult(res.ok ? 'ok' : 'already', icon + res.text, 'ID: ' + scanIdUpper + ' • Staff Attendance', '');
+      pushHistory(icon + scanIdUpper + ' — ' + res.text);
       return;
     }
 
-    busy = true; setResult('already', 'Checking…', p.student_id, '');
+    busy = true;
+    setResult('already', 'Checking…', p.student_id, '');
     fetch(buildSubmitUrl(auth.school_id, auth.pin, p.student_id), { method: 'GET', cache: 'no-store' }).then(function (res) {
       return res.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (e) {} return { status: res.status, body: j }; });
     }).then(function (r) {
       var b = r.body || {};
-      if (r.status === 404) { setResult('bad', 'Unknown student', '', ''); pushHistory(p.student_id + ' — Unknown'); return; }
-      if (r.status === 403) { setResult('bad', 'Not allowed', b.message || 'Check PIN.', ''); return; }
+      if (r.status === 404) {
+        setResult('bad', '✗ Unknown student', p.student_id, '');
+        pushHistory(p.student_id + ' — Unknown');
+        return;
+      }
+      if (r.status === 403) {
+        setResult('bad', '✗ Not allowed', b.message || 'Check PIN.', '');
+        return;
+      }
       if (r.status >= 200 && r.status < 300 && b.status === 'ok') {
-        var title = (b.name || b.student_id) + (b.already_marked ? ' — already marked today' : ' — ' + (b.attendance || 'Present'));
-        setResult(b.already_marked ? 'already' : 'ok', title, [b.class, b.section, b.time].filter(Boolean).join(' • '), b.student_id || p.student_id);
+        var isAlready = !!b.already_marked;
+        var title = (isAlready ? '• ' : '✓ ') + (b.name || b.student_id) + (isAlready ? ' — already marked today' : ' — ' + (b.attendance || 'Present'));
+        setResult(isAlready ? 'already' : 'ok', title, [b.class, b.section, b.time].filter(Boolean).join(' • '), b.student_id || p.student_id);
         pushHistory(title);
-      } else { setResult('bad', 'No confirmation', '', ''); }
-    }).catch(function () { delete lastSeen[key]; setResult('bad', 'No connection', '', ''); })
-      .then(function () { busy = false; });
+      } else {
+        setResult('bad', '✗ No confirmation', p.student_id, '');
+      }
+    }).catch(function () {
+      delete lastSeen[rawKey];
+      setResult('bad', '✗ No connection', p.student_id, '');
+    }).then(function () { busy = false; });
   }
 
   $('openDetail').addEventListener('click', function () {
