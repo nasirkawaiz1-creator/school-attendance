@@ -178,8 +178,8 @@
   <section id="view-staff" hidden>
     <div class="card" style="padding:12px 16px">
       <div class="row" style="gap:8px">
-        <button type="button" class="btn navy sm" id="subBtnAtt">Staff Attendance</button>
-        <button type="button" class="btn ghost sm" id="subBtnSal">Staff Salary</button>
+        <button type="button" class="btn navy sm" id="subBtnAtt">Teacher Status &amp; QR</button>
+        <button type="button" class="btn ghost sm" id="subBtnSal">Salary</button>
       </div>
     </div>
 
@@ -188,6 +188,7 @@
         <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
           <strong>Teachers &amp; Staff Directory (Joining / Ending / Salary)</strong>
           <div class="row" style="gap:6px">
+            <button class="btn ghost sm" type="button" id="sdDemoBtn">Load 10 Demo Staff</button>
             <button class="btn ghost sm" type="button" id="sdTplBtn">Download Template</button>
             <label class="btn navy sm" style="margin:0;cursor:pointer">
               Import CSV
@@ -275,6 +276,7 @@
     <div style="margin:14px 0">
       <img id="sqImg" alt="QR Code" width="220" height="220" style="border:1px solid #e2e8f0;border-radius:10px" />
     </div>
+    <div id="sqRole" style="font-size:12px;color:#64748b;margin-bottom:4px"></div>
     <div id="sqText" style="font-size:13px;font-weight:700;margin-bottom:10px"></div>
     <button class="btn navy sm" type="button" id="sqPrint">Print Card</button>
   </div>
@@ -604,6 +606,19 @@
     var DIR_KEY = 'school_hub_staff_dir_v1';
     var ATT_KEY = 'school_hub_staff_att_v1';
 
+    var DEMO_STAFF = [
+      { id: 'STF-01', name: 'Ali Raza', role: 'Math Teacher', joining: '2025-01-10', ending: '', salary: 35000, status: 'Active' },
+      { id: 'STF-02', name: 'Ayesha Khan', role: 'English Teacher', joining: '2025-02-01', ending: '', salary: 32000, status: 'Active' },
+      { id: 'STF-03', name: 'Usman Tariq', role: 'Science Teacher', joining: '2025-03-15', ending: '', salary: 38000, status: 'Active' },
+      { id: 'STF-04', name: 'Sana Malik', role: 'Urdu Teacher', joining: '2025-04-01', ending: '', salary: 30000, status: 'Active' },
+      { id: 'STF-05', name: 'Bilal Ahmed', role: 'Computer Teacher', joining: '2025-05-10', ending: '', salary: 40000, status: 'Active' },
+      { id: 'STF-06', name: 'Hina Siddiqui', role: 'Admin Officer', joining: '2025-06-01', ending: '', salary: 28000, status: 'Active' },
+      { id: 'STF-07', name: 'Kamran Shah', role: 'Physics Teacher', joining: '2025-07-01', ending: '', salary: 42000, status: 'Active' },
+      { id: 'STF-08', name: 'Nadia Farooq', role: 'Biology Teacher', joining: '2025-08-05', ending: '', salary: 36000, status: 'Active' },
+      { id: 'STF-09', name: 'Zainab Noor', role: 'Montessori Head', joining: '2025-09-12', ending: '', salary: 34000, status: 'Active' },
+      { id: 'STF-10', name: 'Tariq Mehmood', role: 'Accounts Clerk', joining: '2025-10-01', ending: '', salary: 27000, status: 'Active' }
+    ];
+
     function getRows(k) { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } }
     function setRows(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
     function todayPkt() { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' }); }
@@ -644,6 +659,7 @@
       var school = (auth && auth.school_id) || ($('schoolId') && $('schoolId').value.trim()) || 'SCH-DEMO-01';
       var payload = school + '|' + r.id;
       $('sqTitle').textContent = r.name + ' (' + r.id + ')';
+      $('sqRole').textContent = (r.role || 'Staff') + ' • ' + school;
       $('sqText').textContent = payload;
       $('sqImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(payload);
       $('staffQrModal').hidden = false;
@@ -750,6 +766,19 @@
       });
     }
 
+    if ($('sdDemoBtn')) {
+      $('sdDemoBtn').addEventListener('click', function () {
+        var dir = getRows(DIR_KEY);
+        DEMO_STAFF.forEach(function (entry) {
+          var idx = dir.findIndex(function (x) { return x.id === entry.id; });
+          if (idx > -1) dir[idx] = entry; else dir.push(entry);
+        });
+        setRows(DIR_KEY, dir);
+        msg('sdMsg', 'Loaded 10 demo staff records.', 'ok');
+        renderDir();
+      });
+    }
+
     if ($('sdSearch')) $('sdSearch').addEventListener('input', renderDir);
 
     if ($('sdTplBtn')) {
@@ -757,7 +786,7 @@
         downloadCsv(
           'staff_template.csv',
           ['id', 'name', 'role', 'joining', 'ending', 'salary', 'status'],
-          [['STF-01', 'Ali Raza', 'Teacher', '2026-01-10', '', '35000', 'Active']]
+          DEMO_STAFF.map(function (r) { return [r.id, r.name, r.role, r.joining, r.ending, r.salary, r.status]; })
         );
       });
     }
