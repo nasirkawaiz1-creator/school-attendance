@@ -1,1 +1,440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#1e3a8a" />
+  <title>School Admin</title>
+  <style>
+    :root { --brand:#1e3a8a; --brand2:#1d4ed8; --bg:#f1f5f9; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --ok:#15803d; --bad:#b91c1c; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background:var(--bg); color:var(--ink); }
+    header { background:var(--brand); color:#fff; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
+    header h1 { font-size:18px; margin:0; }
+    header .who { font-size:12px; opacity:.85; }
+    .tabs { display:flex; gap:4px; background:#fff; border-bottom:1px solid var(--line); padding:0 8px; overflow-x:auto; position:sticky; top:0; z-index:5; }
+    .tab { border:0; background:none; padding:13px 16px; font-size:14px; font-weight:700; color:var(--muted); cursor:pointer; border-bottom:3px solid transparent; white-space:nowrap; }
+    .tab[aria-selected="true"] { color:var(--brand2); border-bottom-color:var(--brand2); }
+    main { max-width:1200px; margin:0 auto; padding:14px; }
+    .panel[hidden], [hidden] { display:none !important; }
+    .card { background:#fff; border-radius:12px; padding:14px; margin-bottom:12px; box-shadow:0 1px 6px rgba(15,23,42,.07); }
+    .row { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
+    .field { flex:1 1 150px; min-width:130px; }
+    label { display:block; font-size:12px; font-weight:700; margin-bottom:4px; color:#334155; }
+    input, select { width:100%; padding:9px 10px; border:1px solid #cbd5e1; border-radius:8px; font-size:14px; background:#fff; }
+    button.btn { border:0; border-radius:8px; padding:10px 14px; font-size:14px; font-weight:700; cursor:pointer; background:var(--brand2); color:#fff; }
+    button.btn.ghost { background:#e2e8f0; color:#0f172a; }
+    button.btn.sm { padding:5px 9px; font-size:12px; }
+    .stats { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+    .stat { background:#eff6ff; border-radius:10px; padding:8px 12px; font-size:12px; color:#1e3a8a; }
+    .stat b { display:block; font-size:18px; }
+    .tw { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th, td { text-align:left; padding:8px 9px; border-bottom:1px solid var(--line); white-space:nowrap; }
+    th { background:#f8fafc; font-size:12px; color:#475569; position:sticky; top:0; }
+    td.num { text-align:right; font-variant-numeric:tabular-nums; }
+    .badge { padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+    .b-Present { background:#dcfce7; color:#166534; } .b-Absent { background:#fee2e2; color:#991b1b; } .b-Leave { background:#fef3c7; color:#92400e; }
+    .msg { font-size:13px; font-weight:700; min-height:18px; margin-top:8px; }
+    .msg.err { color:var(--bad); } .msg.ok { color:var(--ok); }
+    .empty { padding:18px; text-align:center; color:var(--muted); font-size:13px; }
+    .gate { max-width:380px; margin:70px auto; padding:0 14px; }
+    .gate .card { padding:22px; }
+    .gate h1 { margin:0 0 4px; font-size:21px; } .gate p { margin:0 0 12px; color:var(--muted); font-size:13px; }
+    .note { font-size:12px; color:var(--muted); margin-top:6px; }
+  </style>
+</head>
+<body>
 
+<!-- LOGIN / PIN GATE -->
+<div class="gate" id="gate">
+  <div class="card">
+    <h1>School Admin</h1>
+    <p>Enter your school ID and admin PIN. The PIN is checked on the server.</p>
+    <form id="gateForm" autocomplete="off" novalidate>
+      <label for="gSchool">School ID</label>
+      <input id="gSchool" type="text" value="SCH-DEMO-01" autocapitalize="characters" />
+      <label for="gPin" style="margin-top:10px">Admin PIN</label>
+      <input id="gPin" type="password" inputmode="numeric" autocomplete="off" />
+      <button class="btn" id="gBtn" type="submit" style="width:100%;margin-top:14px">Login</button>
+      <div class="msg err" id="gErr" role="alert"></div>
+    </form>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app" hidden>
+  <header>
+    <div><h1>School Admin</h1><div class="who" id="who"></div></div>
+    <button class="btn ghost sm" id="logout" type="button">Logout</button>
+  </header>
+
+  <div class="tabs" role="tablist" aria-label="Modules">
+    <button class="tab" role="tab" id="tab-attendance" data-tab="attendance" aria-selected="true">Attendance</button>
+    <button class="tab" role="tab" id="tab-fees" data-tab="fees" aria-selected="false">Fees</button>
+    <button class="tab" role="tab" id="tab-parents" data-tab="parents" aria-selected="false">Parents</button>
+    <button class="tab" role="tab" id="tab-staff" data-tab="staff" aria-selected="false">Salary / Staff</button>
+  </div>
+
+  <main>
+    <!-- ATTENDANCE (sheet: Attendance_Log) -->
+    <section class="panel" id="panel-attendance" role="tabpanel">
+      <div class="card">
+        <div class="row">
+          <div class="field"><label for="aDate">Date</label><input id="aDate" type="date" /></div>
+          <div class="field"><label for="aAll">&nbsp;</label><label style="font-weight:400"><input id="aAll" type="checkbox" style="width:auto" /> All dates</label></div>
+          <div class="field"><label for="aClass">Class</label><select id="aClass"><option value="">All</option></select></div>
+          <div class="field"><label for="aStatus">Status</label><select id="aStatus"><option value="">All</option><option>Present</option><option>Absent</option><option>Leave</option></select></div>
+          <div><button class="btn" id="aRefresh" type="button">Refresh</button></div>
+          <div><button class="btn ghost" id="aCsv" type="button">CSV</button></div>
+        </div>
+        <div class="msg" id="aMsg"></div>
+      </div>
+      <div class="card"><div class="stats" id="aStats"></div><div class="tw" id="aTable"></div></div>
+    </section>
+
+    <!-- FEES (sheet: Fees_Ledger, append-only) -->
+    <section class="panel" id="panel-fees" role="tabpanel" hidden>
+      <div class="card">
+        <strong>Add fee entry</strong>
+        <form id="fForm" class="row" style="margin-top:8px" autocomplete="off">
+          <div class="field"><label for="fDate">Date</label><input id="fDate" type="date" required /></div>
+          <div class="field"><label for="fSid">Student ID</label><input id="fSid" list="studentIds" required /></div>
+          <div class="field"><label for="fName">Student name</label><input id="fName" required /></div>
+          <div class="field"><label for="fMonth">Fee month</label><input id="fMonth" placeholder="Dec 2026" required /></div>
+          <div class="field"><label for="fDue">Amount due</label><input id="fDue" type="number" min="0" step="1" /></div>
+          <div class="field"><label for="fPaid">Amount paid</label><input id="fPaid" type="number" min="0" step="1" /></div>
+          <div class="field"><label for="fMethod">Method</label><select id="fMethod"><option>Cash</option><option>Bank</option><option>JazzCash</option><option>Easypaisa</option></select></div>
+          <div class="field"><label for="fNote">Note</label><input id="fNote" /></div>
+          <div><button class="btn" type="submit">Save entry</button></div>
+        </form>
+        <datalist id="studentIds"></datalist>
+        <div class="msg" id="fMsg"></div>
+        <div class="note">The ledger only adds rows. To correct a mistake, add a new entry.</div>
+      </div>
+      <div class="card">
+        <div class="row" style="margin-bottom:8px">
+          <div class="field"><label for="fSearch">Search student</label><input id="fSearch" placeholder="ID or name" /></div>
+          <div><button class="btn ghost" id="fCsv" type="button">CSV</button></div>
+        </div>
+        <div class="stats" id="fStats"></div><div class="tw" id="fTable"></div>
+      </div>
+    </section>
+
+    <!-- PARENTS (sheet: Students, read only) -->
+    <section class="panel" id="panel-parents" role="tabpanel" hidden>
+      <div class="card">
+        <div class="row">
+          <div class="field"><label for="pSearch">Search</label><input id="pSearch" placeholder="Student, class or parent number" /></div>
+          <div><button class="btn" id="pRefresh" type="button">Refresh</button></div>
+          <div><button class="btn ghost" id="pCsv" type="button">CSV</button></div>
+        </div>
+        <div class="msg" id="pMsg"></div>
+        <div class="note">This list comes from the Students sheet. Edit parent numbers there.</div>
+      </div>
+      <div class="card"><div class="stats" id="pStats"></div><div class="tw" id="pTable"></div></div>
+    </section>
+
+    <!-- SALARY / STAFF (sheet: Staff_Ledger, append-only) -->
+    <section class="panel" id="panel-staff" role="tabpanel" hidden>
+      <div class="card">
+        <strong>Add salary / staff entry</strong>
+        <form id="sForm" class="row" style="margin-top:8px" autocomplete="off">
+          <div class="field"><label for="sDate">Date</label><input id="sDate" type="date" required /></div>
+          <div class="field"><label for="sId">Staff ID</label><input id="sId" required /></div>
+          <div class="field"><label for="sName">Staff name</label><input id="sName" required /></div>
+          <div class="field"><label for="sRole">Role</label><input id="sRole" placeholder="Teacher, Driver…" /></div>
+          <div class="field"><label for="sMonth">For month</label><input id="sMonth" placeholder="Dec 2026" required /></div>
+          <div class="field"><label for="sType">Type</label><select id="sType"><option>Salary</option><option>Advance</option><option>Bonus</option><option>Deduction</option></select></div>
+          <div class="field"><label for="sAmount">Amount</label><input id="sAmount" type="number" min="0" step="1" required /></div>
+          <div class="field"><label for="sNote">Note</label><input id="sNote" /></div>
+          <div><button class="btn" type="submit">Save entry</button></div>
+        </form>
+        <div class="msg" id="sMsg"></div>
+        <div class="note">The ledger only adds rows. To correct a mistake, add a new entry.</div>
+      </div>
+      <div class="card">
+        <div class="row" style="margin-bottom:8px">
+          <div class="field"><label for="sSearch">Search staff / month</label><input id="sSearch" placeholder="Name, ID or month" /></div>
+          <div><button class="btn ghost" id="sCsv" type="button">CSV</button></div>
+        </div>
+        <div class="stats" id="sStats"></div><div class="tw" id="sTable"></div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  // The admin PIN is NOT stored in this file. It is typed in and checked by the n8n workflow.
+  var ADMIN_API = 'https://primary-production-34a63.up.railway.app/webhook/school-admin';
+  var SESSION_KEY = 'school_admin_session_v1';
+  var IDLE_MS = 15 * 60 * 1000;
+  var $ = function (id) { return document.getElementById(id); };
+
+  var auth = null;                       // { school_id, admin_pin }
+  var cache = { attendance: null, fees: null, parents: null, staff: null };
+  var idleTimer = 0;
+
+  /* ---------- helpers ---------- */
+  function todayKarachi() {
+    var p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Karachi', day: '2-digit', month: '2-digit', year: 'numeric' }).formatToParts(new Date());
+    var g = function (t) { return p.filter(function (x) { return x.type === t; })[0].value; };
+    return { iso: g('year') + '-' + g('month') + '-' + g('day'), dmy: g('day') + '-' + g('month') + '-' + g('year'), monthLabel: new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Karachi', month: 'short', year: 'numeric' }).format(new Date()) };
+  }
+  function isoToDmy(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; }
+  function num(v) { var n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return isFinite(n) ? n : 0; }
+  function money(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 0 }); }
+  function norm(s) { return String(s == null ? '' : s).toLowerCase(); }
+  function label(k) { return String(k).replace(/_/g, ' ').replace(/\b\w/g, function (c) { return c.toUpperCase(); }); }
+  function msg(id, text, kind) { var el = $(id); el.textContent = text || ''; el.className = 'msg' + (kind ? ' ' + kind : ''); }
+
+  function stat(parent, title, value) {
+    var d = document.createElement('div'); d.className = 'stat';
+    var b = document.createElement('b'); b.textContent = value; d.appendChild(b); d.appendChild(document.createTextNode(title)); parent.appendChild(d);
+  }
+  function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
+
+  // cols: [{key, label?, num?, badge?, render?(row)->Node|string}]
+  function table(el, cols, rows) {
+    clear(el);
+    if (!rows.length) { var e = document.createElement('div'); e.className = 'empty'; e.textContent = 'No records.'; el.appendChild(e); return; }
+    var t = document.createElement('table'), thead = document.createElement('thead'), hr = document.createElement('tr');
+    cols.forEach(function (c) { var th = document.createElement('th'); th.textContent = c.label || label(c.key); hr.appendChild(th); });
+    thead.appendChild(hr); t.appendChild(thead);
+    var tb = document.createElement('tbody');
+    rows.forEach(function (r) {
+      var tr = document.createElement('tr');
+      cols.forEach(function (c) {
+        var td = document.createElement('td'), v = r[c.key];
+        if (c.render) { var x = c.render(r); if (x && x.nodeType) td.appendChild(x); else td.textContent = x == null ? '' : x; }
+        else if (c.badge && v) { var s = document.createElement('span'); s.className = 'badge b-' + String(v).replace(/[^A-Za-z]/g, ''); s.textContent = v; td.appendChild(s); }
+        else { if (c.num) { td.className = 'num'; v = money(num(v)); } td.textContent = v == null ? '' : String(v); }
+        tr.appendChild(td);
+      });
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb); el.appendChild(t);
+  }
+
+  function toCsv(cols, rows) {
+    var q = function (v) {
+      var s = String(v == null ? '' : v);
+      if (/^[=+\-@]/.test(s)) s = "'" + s;                    // stop spreadsheet formula injection
+      return '"' + s.replace(/"/g, '""') + '"';
+    };
+    return [cols.map(function (c) { return q(c.label || label(c.key)); }).join(',')]
+      .concat(rows.map(function (r) { return cols.map(function (c) { return q(r[c.key]); }).join(','); })).join('\r\n');
+  }
+  function download(name, text) {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['\ufeff' + text], { type: 'text/csv;charset=utf-8' }));
+    a.download = name; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+
+  /* ---------- API ---------- */
+  function api(module, action, data) {
+    resetIdle();
+    return fetch(ADMIN_API, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
+      body: JSON.stringify({ school_id: auth.school_id, admin_pin: auth.admin_pin, module: module, action: action, data: data || {} })
+    }).then(function (res) {
+      return res.text().then(function (t) {
+        var j = null; try { j = JSON.parse(t); } catch (e) {}
+        if (res.status === 403 && action !== 'login') { logout('Session expired or PIN changed. Please log in again.'); throw new Error('denied'); }
+        if (!res.ok || !j || j.status !== 'ok') throw new Error((j && j.message) || ('Server error (' + res.status + ')'));
+        return j;
+      });
+    });
+  }
+
+  /* ---------- gate ---------- */
+  function showApp() {
+    $('gate').hidden = true; $('app').hidden = false;
+    $('who').textContent = auth.school_id;
+    resetIdle(); selectTab('attendance');
+  }
+  function logout(message) {
+    auth = null; cache = { attendance: null, fees: null, parents: null, staff: null };
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+    clearTimeout(idleTimer);
+    $('app').hidden = true; $('gate').hidden = false; $('gPin').value = '';
+    $('gErr').textContent = typeof message === 'string' ? message : '';
+  }
+  function resetIdle() { clearTimeout(idleTimer); if (auth) idleTimer = setTimeout(function () { logout('Logged out after 15 minutes of inactivity.'); }, IDLE_MS); }
+
+  $('gateForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var school = String($('gSchool').value || '').trim().toUpperCase(), pin = String($('gPin').value || '').trim();
+    var err = $('gErr'), btn = $('gBtn');
+    if (!/^[A-Z0-9-]{3,30}$/.test(school) || !/^\d{4,12}$/.test(pin)) { err.textContent = 'Enter the school ID and the numeric admin PIN.'; return; }
+    err.textContent = ''; btn.disabled = true; btn.textContent = 'Checking…';
+    auth = { school_id: school, admin_pin: pin };
+    api('auth', 'login').then(function () {
+      try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(auth)); } catch (x) {}
+      showApp();
+    }).catch(function (x) {
+      auth = null; err.textContent = x.message === 'denied' ? 'Wrong school ID or PIN.' : x.message;
+    }).then(function () { btn.disabled = false; btn.textContent = 'Login'; });
+  });
+  $('logout').addEventListener('click', function () { logout(); });
+
+  /* ---------- tabs ---------- */
+  var loaders = {};
+  function selectTab(name) {
+    ['attendance', 'fees', 'parents', 'staff'].forEach(function (t) {
+      $('panel-' + t).hidden = t !== name;
+      $('tab-' + t).setAttribute('aria-selected', t === name ? 'true' : 'false');
+    });
+    if (cache[name] === null) loaders[name]();
+  }
+  document.querySelectorAll('.tab').forEach(function (b) { b.addEventListener('click', function () { selectTab(b.getAttribute('data-tab')); }); });
+
+  /* ---------- ATTENDANCE ---------- */
+  var A_COLS = [{ key: 'date' }, { key: 'time' }, { key: 'student_id' }, { key: 'name', label: 'Student' }, { key: 'class' }, { key: 'section' }, { key: 'status', badge: true }, { key: 'teacher_name', label: 'Teacher' }, { key: 'parent_notified', label: 'Parent notified' }];
+  function aRows() {
+    var rows = cache.attendance || [], d = $('aAll').checked ? '' : isoToDmy($('aDate').value), c = $('aClass').value, s = $('aStatus').value;
+    return rows.filter(function (r) { return (!d || String(r.date) === d) && (!c || String(r.class) === c) && (!s || String(r.status) === s); });
+  }
+  function aRender() {
+    var rows = aRows(), counts = { Present: 0, Absent: 0, Leave: 0 };
+    rows.forEach(function (r) { if (counts[r.status] !== undefined) counts[r.status]++; });
+    var st = clear($('aStats'));
+    stat(st, 'Records', rows.length); stat(st, 'Present', counts.Present); stat(st, 'Absent', counts.Absent); stat(st, 'Leave', counts.Leave);
+    table($('aTable'), A_COLS, rows);
+  }
+  function aLoad() {
+    msg('aMsg', 'Loading…');
+    return api('attendance', 'list').then(function (j) {
+      cache.attendance = j.rows || [];
+      var classes = {}; cache.attendance.forEach(function (r) { if (r.class !== '' && r.class != null) classes[r.class] = 1; });
+      var sel = $('aClass'), cur = sel.value; clear(sel);
+      var o = document.createElement('option'); o.value = ''; o.textContent = 'All'; sel.appendChild(o);
+      Object.keys(classes).sort().forEach(function (k) { var x = document.createElement('option'); x.value = k; x.textContent = k; sel.appendChild(x); });
+      sel.value = cur; msg('aMsg', ''); aRender();
+    }).catch(function (e) { if (e.message !== 'denied') msg('aMsg', e.message, 'err'); });
+  }
+  loaders.attendance = aLoad;
+  $('aRefresh').addEventListener('click', aLoad);
+  ['aDate', 'aAll', 'aClass', 'aStatus'].forEach(function (id) { $(id).addEventListener('change', aRender); });
+  $('aCsv').addEventListener('click', function () { download('attendance.csv', toCsv(A_COLS, aRows())); });
+
+  /* ---------- PARENTS ---------- */
+  function pCols() {
+    var rows = cache.parents || [], keys = rows.length ? Object.keys(rows[0]) : [];
+    var cols = keys.map(function (k) { return { key: k }; });
+    cols.push({ key: '_wa', label: 'WhatsApp', render: function (r) {
+      var d = String(r.parent_whatsapp == null ? '' : r.parent_whatsapp).replace(/\D/g, '');
+      if (d.charAt(0) === '0') d = '92' + d.slice(1);
+      if (d.length < 11 || d.length > 15) return '';
+      var a = document.createElement('a'); a.href = 'https://wa.me/' + d; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'Chat'; return a;
+    } });
+    return cols;
+  }
+  function pRows() {
+    var q = norm($('pSearch').value).trim(), rows = cache.parents || [];
+    return q ? rows.filter(function (r) { return Object.keys(r).some(function (k) { return norm(r[k]).indexOf(q) !== -1; }); }) : rows;
+  }
+  function pRender() { var rows = pRows(); stat(clear($('pStats')), 'Students / parents', rows.length); table($('pTable'), pCols(), rows); }
+  function pLoad() {
+    msg('pMsg', 'Loading…');
+    return api('parents', 'list').then(function (j) {
+      cache.parents = j.rows || []; msg('pMsg', ''); pRender();
+      var dl = clear($('studentIds'));
+      cache.parents.forEach(function (r) { if (r.student_id) { var o = document.createElement('option'); o.value = r.student_id; o.label = r.name || ''; dl.appendChild(o); } });
+    }).catch(function (e) { if (e.message !== 'denied') msg('pMsg', e.message, 'err'); });
+  }
+  loaders.parents = pLoad;
+  $('pRefresh').addEventListener('click', pLoad);
+  $('pSearch').addEventListener('input', pRender);
+  $('pCsv').addEventListener('click', function () { download('parents.csv', toCsv(pCols().filter(function (c) { return c.key !== '_wa'; }), pRows())); });
+
+  /* ---------- FEES ---------- */
+  var F_COLS = [{ key: 'date' }, { key: 'student_id' }, { key: 'student_name', label: 'Student' }, { key: 'month' }, { key: 'amount_due', label: 'Due', num: true }, { key: 'amount_paid', label: 'Paid', num: true },
+    { key: '_bal', label: 'Balance', render: function (r) { return money(num(r.amount_due) - num(r.amount_paid)); } }, { key: 'method' }, { key: 'note' }];
+  function fRows() {
+    var q = norm($('fSearch').value).trim(), rows = (cache.fees || []).slice().reverse();
+    return q ? rows.filter(function (r) { return norm(r.student_id).indexOf(q) !== -1 || norm(r.student_name).indexOf(q) !== -1; }) : rows;
+  }
+  function fRender() {
+    var rows = fRows(), due = 0, paid = 0;
+    rows.forEach(function (r) { due += num(r.amount_due); paid += num(r.amount_paid); });
+    var st = clear($('fStats')); stat(st, 'Total due', money(due)); stat(st, 'Total paid', money(paid)); stat(st, 'Outstanding', money(due - paid)); stat(st, 'Entries', rows.length);
+    table($('fTable'), F_COLS, rows);
+  }
+  function fLoad() {
+    return api('fees', 'list').then(function (j) { cache.fees = j.rows || []; fRender(); })
+      .catch(function (e) { if (e.message !== 'denied') msg('fMsg', e.message, 'err'); });
+  }
+  loaders.fees = function () { fLoad(); if (cache.parents === null) pLoad(); };
+  $('fSearch').addEventListener('input', fRender);
+  $('fCsv').addEventListener('click', function () { download('fees.csv', toCsv(F_COLS.filter(function (c) { return c.key !== '_bal'; }), fRows())); });
+  $('fSid').addEventListener('change', function () {
+    var id = norm($('fSid').value).trim(), hit = (cache.parents || []).filter(function (r) { return norm(r.student_id) === id; })[0];
+    if (hit && hit.name && !$('fName').value) $('fName').value = hit.name;
+  });
+  $('fForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var data = { date: isoToDmy($('fDate').value), student_id: $('fSid').value.trim(), student_name: $('fName').value.trim(), month: $('fMonth').value.trim(),
+      amount_due: num($('fDue').value), amount_paid: num($('fPaid').value), method: $('fMethod').value, note: $('fNote').value.trim() };
+    if (!data.date || !data.student_id || !data.student_name || !data.month) { msg('fMsg', 'Fill date, student ID, name and month.', 'err'); return; }
+    if (!data.amount_due && !data.amount_paid) { msg('fMsg', 'Enter an amount due or an amount paid.', 'err'); return; }
+    msg('fMsg', 'Saving…');
+    api('fees', 'add', data).then(function () {
+      msg('fMsg', 'Saved.', 'ok'); ['fSid', 'fName', 'fDue', 'fPaid', 'fNote'].forEach(function (id) { $(id).value = ''; }); return fLoad();
+    }).catch(function (x) { if (x.message !== 'denied') msg('fMsg', x.message, 'err'); });
+  });
+
+  /* ---------- SALARY / STAFF ---------- */
+  var S_COLS = [{ key: 'date' }, { key: 'staff_id', label: 'Staff ID' }, { key: 'staff_name', label: 'Name' }, { key: 'role' }, { key: 'month' }, { key: 'type' }, { key: 'amount', num: true }, { key: 'note' }];
+  function sRows() {
+    var q = norm($('sSearch').value).trim(), rows = (cache.staff || []).slice().reverse();
+    return q ? rows.filter(function (r) { return norm(r.staff_id).indexOf(q) !== -1 || norm(r.staff_name).indexOf(q) !== -1 || norm(r.month).indexOf(q) !== -1; }) : rows;
+  }
+  function sRender() {
+    var rows = sRows(), t = { Salary: 0, Advance: 0, Bonus: 0, Deduction: 0 };
+    rows.forEach(function (r) { if (t[r.type] !== undefined) t[r.type] += num(r.amount); });
+    var st = clear($('sStats'));
+    stat(st, 'Salary', money(t.Salary)); stat(st, 'Advance', money(t.Advance)); stat(st, 'Bonus', money(t.Bonus)); stat(st, 'Deduction', money(t.Deduction));
+    stat(st, 'Net paid out', money(t.Salary + t.Advance + t.Bonus - t.Deduction));
+    table($('sTable'), S_COLS, rows);
+  }
+  function sLoad() {
+    msg('sMsg', 'Loading…');
+    return api('staff', 'list').then(function (j) { cache.staff = j.rows || []; msg('sMsg', ''); sRender(); })
+      .catch(function (e) { if (e.message !== 'denied') msg('sMsg', e.message, 'err'); });
+  }
+  loaders.staff = sLoad;
+  $('sSearch').addEventListener('input', sRender);
+  $('sCsv').addEventListener('click', function () { download('staff-salary.csv', toCsv(S_COLS, sRows())); });
+  $('sForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var data = { date: isoToDmy($('sDate').value), staff_id: $('sId').value.trim(), staff_name: $('sName').value.trim(), role: $('sRole').value.trim(),
+      month: $('sMonth').value.trim(), type: $('sType').value, amount: num($('sAmount').value), note: $('sNote').value.trim() };
+    if (!data.date || !data.staff_id || !data.staff_name || !data.month) { msg('sMsg', 'Fill date, staff ID, name and month.', 'err'); return; }
+    if (!(data.amount > 0)) { msg('sMsg', 'Enter an amount greater than zero.', 'err'); return; }
+    msg('sMsg', 'Saving…');
+    api('staff', 'add', data).then(function () {
+      msg('sMsg', 'Saved.', 'ok'); ['sId', 'sName', 'sRole', 'sAmount', 'sNote'].forEach(function (id) { $(id).value = ''; }); return sLoad().then(function () { msg('sMsg', 'Saved.', 'ok'); });
+    }).catch(function (x) { if (x.message !== 'denied') msg('sMsg', x.message, 'err'); });
+  });
+
+  /* ---------- init ---------- */
+  var t = todayKarachi();
+  ['aDate', 'fDate', 'sDate'].forEach(function (id) { $(id).value = t.iso; });
+  $('fMonth').value = t.monthLabel; $('sMonth').value = t.monthLabel;
+  ['click', 'keydown', 'touchstart'].forEach(function (ev) { document.addEventListener(ev, function () { if (auth) resetIdle(); }, { passive: true }); });
+
+  try {
+    var saved = JSON.parse(sessionStorage.getItem(SESSION_KEY));
+    if (saved && saved.school_id && saved.admin_pin) { auth = saved; showApp(); }
+  } catch (e) {}
+
+  window.__admin = { isoToDmy: isoToDmy, toCsv: toCsv, num: num, aRows: aRows, fRows: fRows, sRows: sRows };
+})();
+</script>
+</body>
+</html>
