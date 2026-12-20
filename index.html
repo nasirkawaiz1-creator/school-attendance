@@ -235,6 +235,21 @@
     </div>
 
     <div id="staffSubAttendance">
+      <div class="card" id="quickAddTeacherCard">
+        <strong>Quick Add Teacher (No CSV)</strong>
+        <form id="quickTeacherForm" class="row" style="margin-top:8px" autocomplete="off">
+          <div class="field"><label for="qtId">ID</label><input id="qtId" placeholder="STF-01" required /></div>
+          <div class="field"><label for="qtName">Name</label><input id="qtName" placeholder="Ayesha Khan" required /></div>
+          <div class="field"><label for="qtRole">Role</label><input id="qtRole" value="Teacher" required /></div>
+          <div class="field"><label for="qtSub">Subject</label><input id="qtSub" placeholder="Math" required /></div>
+          <div class="field"><label for="qtPer">Period</label><input id="qtPer" placeholder="Period 1" required /></div>
+          <div class="field"><label for="qtSal">Salary</label><input id="qtSal" type="number" min="0" step="1" placeholder="25000" /></div>
+          <div><button class="btn navy" type="submit">Save &amp; QR</button></div>
+        </form>
+        <div class="msg" id="qtMsg"></div>
+        <div class="row" id="qtQrList" style="gap:6px;margin-top:8px"></div>
+      </div>
+
       <div class="card">
         <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
           <div>
@@ -676,7 +691,7 @@
     var st = clear($('sStats'));
     stat(st, 'Staff Count', rows.length);
     stat(st, 'Total Salary', money(totalSalary));
-    renderTable($('sTable'), S_COLS, rows, 'Import CSV to load staff salary records.');
+    renderTable($('sTable'), S_COLS, rows, 'Add teachers above or import CSV to load staff salary records.');
   }
   function sLoad() {
     msg('sMsg', '');
@@ -740,6 +755,32 @@
       return out;
     }
 
+    function openStaffQrModal(entry) {
+      var school = (auth && auth.school_id) || ($('schoolId') && $('schoolId').value.trim()) || 'SCH-DEMO-01';
+      var payload = school + '|' + entry.id;
+      $('sqTitle').textContent = entry.name + ' (' + entry.id + ')';
+      $('sqNameCard').textContent = entry.name + ' • ' + entry.id;
+      $('sqRole').textContent = [entry.role || 'Teacher', entry.subject || '-', entry.period || '-'].join(' • ');
+      $('sqText').textContent = payload;
+      $('sqImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(payload);
+      $('staffQrModal').hidden = false;
+    }
+
+    function renderQuickQrButtons() {
+      var box = $('qtQrList');
+      if (!box) return;
+      clear(box);
+      var dir = getRows(DIR_KEY);
+      dir.slice(0, 12).forEach(function (r) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'btn ghost sm';
+        b.textContent = 'QR: ' + r.id + ' (' + r.name + ')';
+        b.addEventListener('click', function () { openStaffQrModal(r); });
+        box.appendChild(b);
+      });
+    }
+
     function getTeacherAttRows() {
       var q = $('attTeacherSearch') ? norm($('attTeacherSearch').value).trim() : '';
       return getRows(ATT_KEY).slice().reverse().filter(function (r) {
@@ -775,6 +816,7 @@
     window.refreshStaffViewsFromCloud = function () {
       renderAtt();
       sRender();
+      renderQuickQrButtons();
     };
 
     if ($('attTeacherSearch')) $('attTeacherSearch').addEventListener('input', renderAtt);
@@ -791,7 +833,7 @@
       var staff = getRows(DIR_KEY).find(function (r) { return String(r.id || '').toUpperCase() === id; });
       if (!staff) {
         msg('sdAttMsg', '✗ Teacher not in directory: ' + id, 'err');
-        return { ok: false, text: 'Teacher not found: ' + id, detail: 'Import CSV with staff details first.' };
+        return { ok: false, text: 'Teacher not found: ' + id, detail: 'Add teacher above or import CSV first.' };
       }
       var today = todayPkt();
       if (staff.status === 'Left' || (staff.ending && staff.ending < today)) {
@@ -840,6 +882,36 @@
       });
     }
 
+    if ($('quickTeacherForm')) {
+      $('quickTeacherForm').addEventListener('submit', function (e) {
+        e.preventDefault();
+        var entry = {
+          id: $('qtId').value.trim().toUpperCase(),
+          name: $('qtName').value.trim(),
+          role: $('qtRole').value.trim() || 'Teacher',
+          subject: $('qtSub').value.trim() || '-',
+          period: $('qtPer').value.trim() || '-',
+          joining: todayPkt(),
+          ending: '',
+          salary: num($('qtSal') && $('qtSal').value),
+          status: 'Active'
+        };
+        var dir = getRows(DIR_KEY);
+        var i = dir.findIndex(function (x) { return x.id === entry.id; });
+        if (i > -1) dir[i] = entry; else dir.push(entry);
+        setRows(DIR_KEY, dir);
+        sRender();
+        renderQuickQrButtons();
+        msg('qtMsg', 'Saved ' + entry.id + ' — QR ready. Syncing…', 'ok');
+        pushStaffCloud('staff_dir', dir, 'save').then(function () {
+          msg('qtMsg', 'Saved ' + entry.id + ' & synced to cloud.', 'ok');
+        }).catch(function () {
+          msg('qtMsg', 'Saved ' + entry.id + ' locally (cloud sync pending).', 'err');
+        });
+        openStaffQrModal(entry);
+      });
+    }
+
     if ($('sdExportCsvBtn')) {
       $('sdExportCsvBtn').addEventListener('click', function () {
         var rows = getRows(DIR_KEY);
@@ -884,6 +956,7 @@
           setRows(DIR_KEY, dir);
           msg('sdMsg', 'Imported ' + count + ' staff records. Syncing…', 'ok');
           sRender();
+          renderQuickQrButtons();
           pushStaffCloud('staff_dir', dir, 'save').then(function () {
             msg('sdMsg', 'Imported ' + count + ' staff records & synced to cloud.', 'ok');
           }).catch(function () {
@@ -900,6 +973,7 @@
 
     renderAtt();
     sRender();
+    renderQuickQrButtons();
   })();
 
   var loaders = { attendance: aLoad, fees: fLoad, parents: pLoad, staff: sLoad };
