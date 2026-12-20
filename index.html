@@ -357,18 +357,63 @@
     return SUBMIT_API + '?' + q.toString();
   }
 
+  function getCreds() {
+    var schoolId = (auth && auth.school_id) || localStorage.getItem('school_id') || 'SCH-DEMO-01';
+    var adminPin = (auth && auth.pin) || localStorage.getItem('admin_pin') || '7860';
+    return { school_id: schoolId, admin_pin: adminPin };
+  }
+
+  async function callSchoolAdmin(module, action, data) {
+    var creds = getCreds();
+    var res = await fetch(ADMIN_API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      body: JSON.stringify({
+        school_id: creds.school_id,
+        admin_pin: creds.admin_pin,
+        module: module,
+        action: action || 'list',
+        data: data || {}
+      })
+    });
+    var text = await res.text();
+    var json = null;
+    try { json = JSON.parse(text); } catch (e) {}
+    if (!res.ok || !json || json.status !== 'ok') {
+      throw new Error((json && json.message) || ('Cloud sync failed (' + res.status + ')'));
+    }
+    return json;
+  }
+
+  async function syncStaffFromCloud() {
+    var results = await Promise.all([
+      callSchoolAdmin('staff_dir', 'list', {}),
+      callSchoolAdmin('staff_att', 'list', {})
+    ]);
+    var staffDir = Array.isArray(results[0] && results[0].rows) ? results[0].rows : [];
+    var staffAtt = Array.isArray(results[1] && results[1].rows) ? results[1].rows : [];
+    localStorage.setItem('staff_dir_cache', JSON.stringify(staffDir));
+    localStorage.setItem('staff_att_cache', JSON.stringify(staffAtt));
+    if (staffDir.length) {
+      localStorage.setItem('school_hub_staff_dir_v1', JSON.stringify(staffDir));
+    }
+    if (staffAtt.length) {
+      localStorage.setItem('school_hub_staff_att_v1', JSON.stringify(staffAtt));
+    }
+    if (typeof window.refreshStaffViewsFromCloud === 'function') {
+      window.refreshStaffViewsFromCloud();
+    }
+    return { staffDir: staffDir, staffAtt: staffAtt };
+  }
+
+  async function pushStaffCloud(module, rows, action) {
+    return await callSchoolAdmin(module, action || 'save', { rows: rows });
+  }
+
   function checkLogin() { return Promise.resolve({ ok: true }); }
   function adminApi(module, action, data) {
-    return fetch(ADMIN_API, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
-      body: JSON.stringify({ school_id: auth && auth.school_id || 'SCH-DEMO-01', admin_pin: auth && auth.pin || '0000', module: module, action: action, data: data || {} })
-    }).then(function (res) {
-      return res.text().then(function (t) {
-        var j = null; try { j = JSON.parse(t); } catch (e) {}
-        if (!res.ok || !j || j.status !== 'ok') throw new Error((j && j.message) || 'Admin endpoint not active yet.');
-        return j;
-      });
-    });
+    return callSchoolAdmin(module, action, data);
   }
 
   function showApp(view) {
@@ -377,6 +422,7 @@
     $('mainWrap').hidden = false;
     $('whoLine').textContent = auth.school_id;
     selectView(view || 'scan');
+    syncStaffFromCloud().catch(function () {});
   }
 
   function logout(errText) {
@@ -398,7 +444,11 @@
     checkLogin(school, pin).then(function (r) {
       if (!r.ok) { $('loginErr').textContent = r.message; return; }
       auth = { school_id: school, pin: pin };
-      try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(auth)); } catch (x) {}
+      try {
+        sessionStorage.setItem(SESSION_KEY, JSON.stringify(auth));
+        localStorage.setItem('school_id', school);
+        localStorage.setItem('admin_pin', pin);
+      } catch (x) {}
       showApp('scan');
       startCamera();
     }).catch(function () {
@@ -672,7 +722,11 @@
     var ATT_KEY = 'school_hub_staff_att_v1';
 
     function getRows(k) { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } }
-    function setRows(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+    function setRows(k, v) {
+      try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {}
+      if (k === DIR_KEY) { try { localStorage.setItem('staff_dir_cache', JSON.stringify(v)); } catch (e) {} }
+      if (k === ATT_KEY) { try { localStorage.setItem('staff_att_cache', JSON.stringify(v)); } catch (e) {} }
+    }
     function todayPkt() { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' }); }
     function nowPkt() { return new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit' }); }
     function calcDuration(tIn, tOut) {
@@ -779,6 +833,10 @@
       if ($('attTeacherMirror')) renderTable($('attTeacherMirror'), cols, rows);
     }
     window.renderTeacherAttendanceMirror = renderAtt;
+    window.refreshStaffViewsFromCloud = function () {
+      renderDir();
+      renderAtt();
+    };
 
     if ($('attTeacherSearch')) $('attTeacherSearch').addEventListener('input', renderAtt);
     if ($('attTeacherCsv')) {
@@ -820,6 +878,7 @@
       }
       setRows(ATT_KEY, logs);
       renderAtt();
+      pushStaffCloud('staff_att', logs, 'save').catch(function () {});
       return { ok: ok, text: outText };
     };
 
@@ -876,8 +935,13 @@
             count++;
           }
           setRows(DIR_KEY, dir);
-          msg('sdMsg', 'Imported ' + count + ' staff records.', 'ok');
+          msg('sdMsg', 'Imported ' + count + ' staff records. Syncing…', 'ok');
           renderDir();
+          pushStaffCloud('staff_dir', dir, 'save').then(function () {
+            msg('sdMsg', 'Imported ' + count + ' staff records & synced to cloud.', 'ok');
+          }).catch(function () {
+            msg('sdMsg', 'Imported ' + count + ' locally (cloud sync pending).', 'err');
+          });
           e.target.value = '';
         };
         reader.readAsText(file);
@@ -900,8 +964,13 @@
         var i = rows.findIndex(function (r) { return r.id === entry.id; });
         if (i > -1) rows[i] = entry; else rows.push(entry);
         setRows(DIR_KEY, rows);
-        msg('sdMsg', 'Saved ' + entry.id + '. Click QR in table to print card.', 'ok');
+        msg('sdMsg', 'Saved ' + entry.id + '. Syncing…', 'ok');
         renderDir();
+        pushStaffCloud('staff_dir', rows, 'save').then(function () {
+          msg('sdMsg', 'Saved ' + entry.id + ' & synced to cloud.', 'ok');
+        }).catch(function () {
+          msg('sdMsg', 'Saved ' + entry.id + ' locally (cloud sync pending).', 'err');
+        });
       });
     }
 
@@ -919,7 +988,12 @@
 
   try {
     var saved = JSON.parse(sessionStorage.getItem(SESSION_KEY));
-    if (saved && saved.school_id && saved.pin) { auth = saved; showApp('scan'); }
+    if (saved && saved.school_id && saved.pin) {
+      auth = saved;
+      localStorage.setItem('school_id', saved.school_id);
+      localStorage.setItem('admin_pin', saved.pin);
+      showApp('scan');
+    }
   } catch (e) {}
 })();
 </script>
