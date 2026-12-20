@@ -28,6 +28,7 @@
     .btn { border:0; border-radius:10px; padding:11px 15px; font-size:14px; font-weight:700; cursor:pointer; background:var(--teal); color:#fff; display:inline-flex; align-items:center; justify-content:center; }
     .btn.navy { background:var(--navy2); }
     .btn.ghost { background:#e2e8f0; color:var(--ink); }
+    .btn.danger { background:#fee2e2; color:#991b1b; }
     .btn.sm { padding:6px 10px; font-size:12px; }
     .btn.block { width:100%; margin-top:16px; }
     .row { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
@@ -68,6 +69,9 @@
     .role-pills button.active { background:var(--teal); color:#fff; border-color:var(--teal); }
     .staff-toolbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
     .staff-switch { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+    .qr-chip { display:inline-flex; align-items:center; gap:4px; background:#e2e8f0; border-radius:8px; padding:2px; }
+    .qr-chip .del-x { border:0; background:#fee2e2; color:#991b1b; border-radius:6px; padding:4px 7px; font-size:12px; font-weight:800; cursor:pointer; }
+    .timing-strip { margin-top:8px; padding:10px 12px; border-radius:10px; background:#f8fafc; border:1px solid var(--line); font-size:13px; color:#334155; }
     .empty-hint { padding:20px; text-align:center; color:var(--muted); font-size:13px; }
     [hidden] { display:none !important; }
 
@@ -247,13 +251,16 @@
         </form>
         <div class="msg" id="qtMsg"></div>
         <div class="row" id="qtQrList" style="gap:6px;margin-top:8px"></div>
+        <div class="timing-strip" id="qtTimingStatus">
+          <b>QR Timing Rule:</b> 1st scan = <b>Time In</b> (arrival) • 2nd scan = <b>Time Out</b> (exit) + <b>Duration</b>. No scan yet.
+        </div>
       </div>
 
       <div class="card">
         <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
           <div>
             <strong>Staff Attendance Details</strong>
-            <div style="font-size:12px;color:var(--muted)">QR scan marks attendance directly with teacher name, role, subject, period, arrival time, exit time and duration.</div>
+            <div style="font-size:12px;color:var(--muted)">Shows Time In (arrival), Time Out (exit), Duration, Role, Subject and Period.</div>
           </div>
           <div class="row" style="gap:6px">
             <div class="field" style="min-width:200px"><input id="attTeacherSearch" placeholder="Search ID, Name, Subject or Period" /></div>
@@ -309,7 +316,10 @@
       <img id="sqImg" alt="QR Code" width="210" height="210" style="border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:6px" />
       <div id="sqText" style="font-size:12px;font-weight:700;margin-top:10px;color:#1e3a8a"></div>
     </div>
-    <button class="btn navy sm" type="button" id="sqPrint">Print Card</button>
+    <div class="row" style="justify-content:center;gap:8px">
+      <button class="btn navy sm" type="button" id="sqPrint">Print Card</button>
+      <button class="btn danger sm" type="button" id="sqDelete">Delete Teacher</button>
+    </div>
   </div>
 </div>
 
@@ -727,6 +737,7 @@
   (function initStaffQrModule() {
     var DIR_KEY = 'school_hub_staff_dir_v1';
     var ATT_KEY = 'school_hub_staff_att_v1';
+    var currentModalId = '';
 
     function getRows(k) { try { return JSON.parse(localStorage.getItem(k)) || []; } catch (e) { return []; } }
     function setRows(k, v) {
@@ -756,7 +767,28 @@
       return out;
     }
 
+    function deleteTeacherById(id) {
+      var target = String(id || '').trim().toUpperCase();
+      if (!target) return;
+      if (!confirm('Delete ' + target + ' QR & directory entry?')) return;
+      var dir = getRows(DIR_KEY).filter(function (x) { return String(x.id || '').toUpperCase() !== target; });
+      setRows(DIR_KEY, dir);
+      if (currentModalId === target) {
+        $('staffQrModal').hidden = true;
+        currentModalId = '';
+      }
+      sRender();
+      renderQuickQrButtons();
+      msg('qtMsg', 'Deleted ' + target + '. Syncing…', 'ok');
+      pushStaffCloud('staff_dir', dir, 'save').then(function () {
+        msg('qtMsg', 'Deleted ' + target + ' & synced to cloud.', 'ok');
+      }).catch(function () {
+        msg('qtMsg', 'Deleted ' + target + ' locally (cloud sync pending).', 'err');
+      });
+    }
+
     function openStaffQrModal(entry) {
+      currentModalId = String(entry.id || '').toUpperCase();
       var school = (auth && auth.school_id) || ($('schoolId') && $('schoolId').value.trim()) || 'SCH-DEMO-01';
       var payload = school + '|' + entry.id;
       $('sqTitle').textContent = entry.name + ' (' + entry.id + ')';
@@ -772,14 +804,45 @@
       if (!box) return;
       clear(box);
       var dir = getRows(DIR_KEY);
-      dir.slice(0, 12).forEach(function (r) {
+      dir.slice(0, 20).forEach(function (r) {
+        var chip = document.createElement('span');
+        chip.className = 'qr-chip';
         var b = document.createElement('button');
         b.type = 'button';
         b.className = 'btn ghost sm';
         b.textContent = 'QR: ' + r.id + ' (' + r.name + ')';
         b.addEventListener('click', function () { openStaffQrModal(r); });
-        box.appendChild(b);
+        var del = document.createElement('button');
+        del.type = 'button';
+        del.className = 'del-x';
+        del.title = 'Delete ' + r.id;
+        del.textContent = '×';
+        del.addEventListener('click', function (ev) {
+          ev.stopPropagation();
+          deleteTeacherById(r.id);
+        });
+        chip.appendChild(b);
+        chip.appendChild(del);
+        box.appendChild(chip);
       });
+    }
+
+    function renderTimingStrip() {
+      var strip = $('qtTimingStatus');
+      if (!strip) return;
+      var logs = getRows(ATT_KEY);
+      if (!logs.length) {
+        strip.innerHTML = '<b>QR Timing Rule:</b> 1st scan = <b>Time In</b> (arrival) • 2nd scan = <b>Time Out</b> (exit) + <b>Duration</b>. No scan yet.';
+        return;
+      }
+      var last = logs[logs.length - 1];
+      var dur = calcDuration(last.time_in, last.time_out);
+      strip.innerHTML =
+        '<b>Last Scan:</b> ' + (last.name || last.id) + ' (' + last.id + ') • ' +
+        '<b>Time In:</b> ' + (last.time_in || '-') + ' • ' +
+        '<b>Time Out:</b> ' + (last.time_out || 'Pending') + ' • ' +
+        '<b>Duration:</b> ' + dur + ' • ' +
+        '<b>Status:</b> ' + (last.status || '-');
     }
 
     function getTeacherAttRows() {
@@ -804,14 +867,15 @@
         { key: 'role', label: 'Role' },
         { key: 'subject', label: 'Subject' },
         { key: 'period', label: 'Period' },
-        { key: 'time_in', label: 'Time In' },
-        { key: 'time_out', label: 'Time Out' },
+        { key: 'time_in', label: 'Time In (Arrival)' },
+        { key: 'time_out', label: 'Time Out (Exit)' },
         { key: 'duration', label: 'Duration' },
         { key: 'status', label: 'Status', badge: true }
       ];
       var rows = getTeacherAttRows();
-      if ($('sdAttTable')) renderTable($('sdAttTable'), cols, rows, 'Scan a teacher QR to show attendance details here.');
+      if ($('sdAttTable')) renderTable($('sdAttTable'), cols, rows, 'Scan a teacher QR to show Time In, Time Out and Duration here.');
       if ($('attTeacherMirror')) renderTable($('attTeacherMirror'), cols, rows, 'No teacher attendance records yet.');
+      renderTimingStrip();
     }
     window.renderTeacherAttendanceMirror = renderAtt;
     window.refreshStaffViewsFromCloud = function () {
@@ -844,7 +908,7 @@
       var logs = getRows(ATT_KEY);
       var now = nowPkt();
       var row = logs.find(function (r) { return r.date === today && r.id === staff.id; });
-      var outText = '', ok = true;
+      var outText = '', ok = true, detailText = '';
       var meta = [staff.role || 'Teacher', staff.subject || 'General', staff.period || 'Period -'].join(' • ');
       if (!row) {
         logs.push({
@@ -859,21 +923,25 @@
           status: 'Time In'
         });
         outText = staff.name + ' — Time In: ' + now;
+        detailText = 'Arrival recorded at ' + now + ' • ' + meta;
         msg('sdAttMsg', '✓ ' + outText + ' (' + meta + ')', 'ok');
       } else if (!row.time_out) {
+        var dur = calcDuration(row.time_in, now);
         row.time_out = now;
         row.status = 'Completed';
-        outText = staff.name + ' — Time Out: ' + now + ' (' + calcDuration(row.time_in, now) + ')';
-        msg('sdAttMsg', '✓ ' + outText + ' (' + meta + ')', 'ok');
+        outText = staff.name + ' — Time Out: ' + now;
+        detailText = 'In: ' + row.time_in + ' • Out: ' + now + ' • Duration: ' + dur + ' • ' + meta;
+        msg('sdAttMsg', '✓ ' + outText + ' (' + detailText + ')', 'ok');
       } else {
         outText = staff.name + ' already checked out today.';
+        detailText = 'In: ' + row.time_in + ' • Out: ' + row.time_out + ' • ' + meta;
         msg('sdAttMsg', outText, '');
         ok = false;
       }
       setRows(ATT_KEY, logs);
       renderAtt();
       pushStaffCloud('staff_att', logs, 'save').catch(function () {});
-      return { ok: ok, text: outText, detail: meta };
+      return { ok: ok, text: outText, detail: detailText };
     };
 
     if ($('goFrontScanBtn')) {
@@ -974,6 +1042,7 @@
 
     if ($('sqClose')) $('sqClose').addEventListener('click', function () { $('staffQrModal').hidden = true; });
     if ($('sqPrint')) $('sqPrint').addEventListener('click', function () { window.print(); });
+    if ($('sqDelete')) $('sqDelete').addEventListener('click', function () { deleteTeacherById(currentModalId); });
 
     renderAtt();
     sRender();
