@@ -1,1 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>Attendance Scanner</title>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
+  <style>
+    :root { --brand:#0f766e; --brand-dark:#115e59; --bg:#f1f5f9; --ink:#0f172a; --muted:#64748b; --ok:#15803d; --warn:#b45309; --bad:#b91c1c; }
+    * { box-sizing: border-box; }
+    body { margin:0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; }
+    .wrap { max-width:520px; margin:0 auto; padding:16px; padding-bottom:env(safe-area-inset-bottom,16px); }
+    .card { background:#fff; border-radius:14px; padding:18px; box-shadow:0 2px 10px rgba(15,23,42,.08); margin-bottom:14px; }
+    h1 { font-size:20px; margin:0 0 4px; }
+    p.sub { margin:0 0 14px; color:var(--muted); font-size:13px; }
+    label { display:block; font-size:12px; font-weight:700; margin:10px 0 4px; color:#334155; }
+    input { width:100%; padding:11px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:16px; }
+    button { border:0; border-radius:10px; padding:12px 16px; font-size:15px; font-weight:700; cursor:pointer; background:var(--brand); color:#fff; }
+    button:active { background:var(--brand-dark); }
+    button.ghost { background:#e2e8f0; color:#0f172a; }
+    button.block { width:100%; margin-top:14px; }
+    .err { color:var(--bad); font-size:13px; font-weight:700; min-height:18px; margin-top:10px; }
+    .topbar { display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:10px; }
+    .chips { display:flex; flex-wrap:wrap; gap:6px; font-size:12px; color:#334155; }
+    .chip { background:#e2e8f0; border-radius:999px; padding:4px 10px; }
+    .viewer { position:relative; background:#020617; border-radius:14px; overflow:hidden; aspect-ratio:1/1; }
+    video { width:100%; height:100%; object-fit:cover; display:block; }
+    .frame { position:absolute; inset:18%; border:3px solid rgba(255,255,255,.85); border-radius:16px; pointer-events:none; box-shadow:0 0 0 999px rgba(2,6,23,.35); }
+    .viewer .idle { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#cbd5e1; font-size:14px; text-align:center; padding:20px; }
+    #result { border-radius:14px; padding:16px; margin-top:12px; display:none; }
+    #result.ok { background:#dcfce7; color:#14532d; display:block; }
+    #result.already { background:#fef3c7; color:#78350f; display:block; }
+    #result.bad { background:#fee2e2; color:#7f1d1d; display:block; }
+    #result .big { font-size:20px; font-weight:800; }
+    #result .small { font-size:13px; margin-top:4px; }
+    ul#history { list-style:none; padding:0; margin:8px 0 0; font-size:13px; }
+    ul#history li { display:flex; justify-content:space-between; gap:8px; padding:7px 0; border-bottom:1px solid #e2e8f0; }
+    ul#history li:last-child { border-bottom:0; }
+    .tag-ok { color:var(--ok); font-weight:700; } .tag-already { color:var(--warn); font-weight:700; } .tag-bad { color:var(--bad); font-weight:700; }
+    [hidden] { display:none !important; }
+  </style>
+</head>
+<body>
+<div class="wrap">
 
+  <!-- LOGIN / PIN GATE -->
+  <section id="loginScreen" class="card">
+    <h1>Attendance Scanner</h1>
+    <p class="sub">Teacher login. The camera scans student QR codes only.</p>
+    <form id="loginForm" autocomplete="off" novalidate>
+      <label for="schoolId">School ID</label>
+      <input id="schoolId" type="text" value="SCH-DEMO-01" autocapitalize="characters" required />
+      <label for="teacherPin">Teacher PIN</label>
+      <input id="teacherPin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" required />
+      <label for="className">Class (as shown on the register)</label>
+      <input id="className" type="text" placeholder="e.g. Nursery - A" required />
+      <label for="teacherName">Teacher name</label>
+      <input id="teacherName" type="text" placeholder="e.g. Ms. Ayesha" required />
+      <label for="location">Scan location</label>
+      <input id="location" type="text" placeholder="e.g. Main Gate" required />
+      <button class="block" type="submit" id="loginBtn">Login &amp; start camera</button>
+      <div class="err" id="loginErr" role="alert"></div>
+    </form>
+  </section>
+
+  <!-- SCANNER (QR only, no typing) -->
+  <section id="scanScreen" hidden>
+    <div class="card">
+      <div class="topbar">
+        <div class="chips" id="sessionChips"></div>
+        <button class="ghost" id="logoutBtn" type="button">Logout</button>
+      </div>
+      <div class="viewer">
+        <video id="video" playsinline muted></video>
+        <div class="frame"></div>
+        <div class="idle" id="idle">Camera is off</div>
+      </div>
+      <button class="block ghost" id="camBtn" type="button">Start camera</button>
+      <div id="result" role="status" aria-live="polite"></div>
+    </div>
+    <div class="card">
+      <strong>This session</strong>
+      <ul id="history"><li style="color:#64748b">No scans yet</li></ul>
+    </div>
+  </section>
+
+  <canvas id="work" hidden></canvas>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  var WEBHOOK = 'https://primary-production-34a63.up.railway.app/webhook/school-submit';
+  var SESSION_KEY = 'school_scan_session_v1';
+  var COOLDOWN_MS = 8000;      // same QR is ignored for 8 s (the server still enforces once per day)
+  var REQUEST_TIMEOUT_MS = 15000;
+  var ID_RE = /^[A-Za-z0-9_-]{2,40}$/;
+  var SCHOOL_RE = /^[A-Za-z0-9-]{3,30}$/;
+
+  /* ---------- pure helpers (also used by the tests) ---------- */
+  function clean(v, max) {
+    return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max || 60);
+  }
+
+  // A QR may hold: the student id, "SCHOOL|STUDENT", a URL with ?student_id=, or JSON {school_id, student_id}.
+  function parseQr(raw, schoolId) {
+    var text = String(raw == null ? '' : raw).trim();
+    if (!text) return { ok: false, error: 'Empty QR code' };
+    var id = text, school = '';
+    try {
+      if (text.charAt(0) === '{') {
+        var o = JSON.parse(text);
+        id = String(o.student_id || ''); school = String(o.school_id || '');
+      } else if (/^https?:\/\//i.test(text)) {
+        var u = new URL(text);
+        id = u.searchParams.get('student_id') || ''; school = u.searchParams.get('school_id') || '';
+      } else if (text.indexOf('|') > 0) {
+        var parts = text.split('|'); school = parts[0].trim(); id = parts.slice(1).join('|').trim();
+      }
+    } catch (e) { return { ok: false, error: 'Not a student QR code' }; }
+    id = id.trim();
+    if (!ID_RE.test(id)) return { ok: false, error: 'Not a student QR code' };
+    if (school && school.toLowerCase() !== String(schoolId).toLowerCase()) return { ok: false, error: 'This QR belongs to another school' };
+    return { ok: true, student_id: id };
+  }
+
+  function buildUrl(session, studentId) {
+    var q = new URLSearchParams();
+    q.set('school_id', session.school_id);
+    q.set('student_id', studentId);
+    q.set('class_name', session.class_name);
+    q.set('teacher', session.teacher);
+    q.set('pin', session.pin);
+    q.set('location', session.location);
+    return WEBHOOK + '?' + q.toString();
+  }
+
+  // Turns the server reply into something the screen can show.
+  function interpret(httpStatus, body) {
+    body = body && typeof body === 'object' ? body : {};
+    if (httpStatus === 404) return { kind: 'bad', title: 'Unknown student', detail: 'This QR code is not registered.' };
+    if (httpStatus === 403) return { kind: 'bad', title: 'Not allowed', detail: String(body.message || 'Wrong PIN, or this teacher cannot mark this student.') };
+    if (httpStatus >= 200 && httpStatus < 300 && body.status === 'ok' && body.student_id) {
+      var cls = [body.class, body.section].filter(Boolean).join(' - ');
+      var meta = [cls, body.time].filter(Boolean).join(' • ');
+      if (body.already_marked) return { kind: 'already', title: (body.name || body.student_id) + ' — already marked today', detail: meta };
+      return { kind: 'ok', title: (body.name || body.student_id) + ' — ' + (body.attendance || 'Present'), detail: meta };
+    }
+    if (httpStatus >= 200 && httpStatus < 300) return { kind: 'bad', title: 'No confirmation from server', detail: 'The server did not confirm this scan. Try again or tell the admin.' };
+    return { kind: 'bad', title: 'Server error (' + httpStatus + ')', detail: 'Please try again.' };
+  }
+
+  /* ---------- state ---------- */
+  var $ = function (id) { return document.getElementById(id); };
+  var session = null, stream = null, rafId = 0, lastTick = 0, busy = false, lastSeen = {};
+  var history = [];
+
+  function loadSession() {
+    try { var s = JSON.parse(sessionStorage.getItem(SESSION_KEY)); if (s && s.pin && s.school_id) return s; } catch (e) {}
+    return null;
+  }
+  function saveSession(s) { try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)); } catch (e) {} }
+  function clearSession() { try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {} }
+
+  /* ---------- network ---------- */
+  function call(url) {
+    var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, REQUEST_TIMEOUT_MS) : null;
+    return fetch(url, { method: 'GET', cache: 'no-store', signal: ctrl ? ctrl.signal : undefined }).then(function (res) {
+      return res.text().then(function (t) {
+        var j = null; try { j = JSON.parse(t); } catch (e) {}
+        return { status: res.status, body: j };
+      });
+    }).then(function (r) { if (timer) clearTimeout(timer); return r; },
+            function (e) { if (timer) clearTimeout(timer); throw e; });
+  }
+
+  // 404 (unknown student) proves school + PIN were accepted; 403 means they were not. Nothing is saved.
+  function checkLogin(s) {
+    return call(buildUrl(s, '__login_check__')).then(function (r) {
+      if (r.status === 404) return { ok: true };
+      if (r.status === 403) return { ok: false, message: 'Wrong school ID or PIN.' };
+      return { ok: false, message: 'Server did not answer as expected (' + r.status + '). Ask the admin to check the workflow.' };
+    });
+  }
+
+  /* ---------- UI ---------- */
+  function show(screen) {
+    $('loginScreen').hidden = screen !== 'login';
+    $('scanScreen').hidden = screen !== 'scan';
+  }
+  function chips() {
+    var el = $('sessionChips'); el.innerHTML = '';
+    [session.school_id, session.class_name, session.teacher, session.location].forEach(function (t) {
+      var s = document.createElement('span'); s.className = 'chip'; s.textContent = t; el.appendChild(s);
+    });
+  }
+  function showResult(r) {
+    var el = $('result');
+    el.className = r.kind;
+    el.innerHTML = '';
+    var a = document.createElement('div'); a.className = 'big'; a.textContent = r.title;
+    var b = document.createElement('div'); b.className = 'small'; b.textContent = r.detail || '';
+    el.appendChild(a); el.appendChild(b);
+    if (navigator.vibrate) { try { navigator.vibrate(r.kind === 'ok' ? 80 : [60, 60, 60]); } catch (e) {} }
+  }
+  function addHistory(r) {
+    history.unshift({ kind: r.kind, text: r.title, at: new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) });
+    history = history.slice(0, 15);
+    var ul = $('history'); ul.innerHTML = '';
+    history.forEach(function (h) {
+      var li = document.createElement('li');
+      var l = document.createElement('span'); l.textContent = h.text;
+      var t = document.createElement('span'); t.className = 'tag-' + h.kind; t.textContent = h.at;
+      li.appendChild(l); li.appendChild(t); ul.appendChild(li);
+    });
+  }
+
+  /* ---------- camera + QR ---------- */
+  function startCamera() {
+    if (stream) return Promise.resolve();
+    if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+      showResult({ kind: 'bad', title: 'Camera not available', detail: 'Open this page over https in Chrome or Safari.' });
+      return Promise.resolve();
+    }
+    return navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }).then(function (s) {
+      stream = s;
+      var v = $('video'); v.srcObject = s; v.setAttribute('playsinline', 'true');
+      return v.play().catch(function () {});
+    }).then(function () {
+      if (!stream) return;
+      $('idle').hidden = true; $('camBtn').textContent = 'Stop camera';
+      lastTick = 0; rafId = requestAnimationFrame(tick);
+    }).catch(function () {
+      showResult({ kind: 'bad', title: 'Camera permission needed', detail: 'Allow camera access for this site, then tap Start camera.' });
+    });
+  }
+  function stopCamera() {
+    if (rafId) cancelAnimationFrame(rafId); rafId = 0;
+    if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+    var v = $('video'); if (v) v.srcObject = null;
+    $('idle').hidden = false; $('camBtn').textContent = 'Start camera';
+  }
+  function tick(ts) {
+    if (!stream) return;
+    rafId = requestAnimationFrame(tick);
+    if (busy || ts - lastTick < 120) return;     // ~8 decodes per second is plenty
+    lastTick = ts;
+    var v = $('video');
+    if (!v.videoWidth) return;
+    var scale = Math.min(1, 640 / v.videoWidth), w = Math.round(v.videoWidth * scale), h = Math.round(v.videoHeight * scale);
+    var c = $('work'); c.width = w; c.height = h;
+    var cx = c.getContext('2d', { willReadFrequently: true });
+    cx.drawImage(v, 0, 0, w, h);
+    var img = cx.getImageData(0, 0, w, h);
+    var code = window.jsQR ? window.jsQR(img.data, w, h, { inversionAttempts: 'dontInvert' }) : null;
+    if (code && code.data) onCode(code.data);
+  }
+
+  function onCode(raw) {
+    var p = parseQr(raw, session.school_id);
+    var now = Date.now();
+    var key = p.ok ? p.student_id : 'x:' + raw;
+    if (lastSeen[key] && now - lastSeen[key] < COOLDOWN_MS) return;   // same QR still in front of the camera
+    lastSeen[key] = now;
+    if (!p.ok) { var bad = { kind: 'bad', title: p.error, detail: '' }; showResult(bad); addHistory(bad); return; }
+    busy = true;
+    showResult({ kind: 'already', title: 'Checking…', detail: p.student_id });
+    call(buildUrl(session, p.student_id)).then(function (r) {
+      var out = interpret(r.status, r.body); showResult(out); addHistory(out);
+    }).catch(function () {
+      var out = { kind: 'bad', title: 'No connection', detail: 'Scan was NOT saved. Check internet and scan again.' };
+      delete lastSeen[key]; showResult(out); addHistory(out);
+    }).then(function () { busy = false; });
+  }
+
+  /* ---------- login / logout ---------- */
+  function validateForm() {
+    var s = {
+      school_id: clean($('schoolId').value, 30).toUpperCase(),
+      pin: String($('teacherPin').value || '').trim(),
+      class_name: clean($('className').value, 40),
+      teacher: clean($('teacherName').value, 40),
+      location: clean($('location').value, 40)
+    };
+    if (!SCHOOL_RE.test(s.school_id)) return { error: 'Enter a valid school ID.' };
+    if (!/^\d{4,8}$/.test(s.pin)) return { error: 'PIN must be 4 to 8 digits.' };
+    if (!s.class_name || !s.teacher || !s.location) return { error: 'Fill in class, teacher and location.' };
+    return { session: s };
+  }
+  function enterScan(s) {
+    session = s; lastSeen = {}; history = [];
+    chips(); $('result').className = ''; $('result').innerHTML = '';
+    addHistoryReset(); show('scan');
+  }
+  function addHistoryReset() { $('history').innerHTML = '<li style="color:#64748b">No scans yet</li>'; }
+  function logout() {
+    stopCamera(); clearSession(); session = null; $('teacherPin').value = ''; show('login');
+  }
+
+  $('loginForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = validateForm(), err = $('loginErr'), btn = $('loginBtn');
+    if (v.error) { err.textContent = v.error; return; }
+    err.textContent = ''; btn.disabled = true; btn.textContent = 'Checking…';
+    checkLogin(v.session).then(function (r) {
+      if (!r.ok) { err.textContent = r.message; return; }
+      saveSession(v.session); enterScan(v.session); startCamera();
+    }).catch(function () { err.textContent = 'Cannot reach the server. Check internet and try again.'; })
+      .then(function () { btn.disabled = false; btn.textContent = 'Login & start camera'; });
+  });
+  $('logoutBtn').addEventListener('click', logout);
+  $('camBtn').addEventListener('click', function () { if (stream) stopCamera(); else startCamera(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) stopCamera(); });
+
+  // keep the login after a page refresh (cleared when the tab is closed)
+  var saved = loadSession();
+  if (saved) { enterScan(saved); }
+
+  window.__scan = { parseQr: parseQr, buildUrl: buildUrl, interpret: interpret, validateForm: validateForm, onCode: onCode, WEBHOOK: WEBHOOK, clean: clean };
+})();
+</script>
+</body>
+</html>
