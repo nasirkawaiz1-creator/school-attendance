@@ -1,501 +1,659 @@
 <!DOCTYPE html>
-<html lang="ur" dir="rtl">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>School Attendance QR Scanner — 360 Analyze</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#0f766e" />
+  <title>School Attendance &amp; Admin</title>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
   <style>
-    :root {
-      --bg: #eef2ff; --card: #ffffff; --primary: #312e81; --accent: #0d9488;
-      --ok: #059669; --err: #e11d48; --warn: #d97706; --border: #c7d2fe;
-      --text: #0f172a; --muted: #475569;
-    }
-    * { box-sizing: border-box; }
-    body { margin: 0; font-family: "Segoe UI", Tahoma, Arial, sans-serif; background: var(--bg); color: var(--text); padding: 14px; }
-    .wrap { max-width: 1120px; margin: 0 auto; }
-    .top {
-      background: linear-gradient(135deg, #312e81, #0f766e); color: #fff; padding: 18px 20px;
-      border-radius: 14px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px;
-    }
-    .top h1 { margin: 0; font-size: 21px; }
-    .top p { margin: 4px 0 0; opacity: 0.94; font-size: 13px; }
-    .badge { background: rgba(255,255,255,0.2); padding: 6px 12px; border-radius: 999px; font-size: 12px; direction: ltr; }
-    .bar {
-      margin-top: 12px; background: var(--card); border: 1px solid var(--border); border-radius: 14px;
-      padding: 14px; display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; align-items: end;
-    }
-    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 14px; margin-top: 14px; }
-    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
-    .card h2 { margin: 0 0 10px; font-size: 16px; color: var(--primary); }
-    label { display: block; font-size: 13px; color: var(--muted); margin-top: 8px; }
-    .bar label { margin-top: 0; }
-    input, select { width: 100%; padding: 10px 12px; margin-top: 4px; border: 1px solid var(--border); border-radius: 10px; font-size: 14px; background: #fff; }
-    .ltr { direction: ltr; text-align: left; }
-    .btns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-    button { border: 0; border-radius: 10px; padding: 10px 14px; font-size: 14px; font-weight: 600; cursor: pointer; }
-    .btn-primary { background: #4f46e5; color: #fff; }
-    .btn-accent { background: #0d9488; color: #fff; }
-    .btn-ok { background: #059669; color: #fff; }
-    .btn-danger { background: #e11d48; color: #fff; }
-    .btn-warn { background: #d97706; color: #fff; }
-    .btn-ghost { background: #e0e7ff; color: #1e1b4b; }
-    .kiosk-card {
-      margin-top: 12px; border: 2px solid #0d9488; border-radius: 14px; padding: 14px;
-      background: linear-gradient(135deg, #f0fdfa, #eef2ff); display: flex; gap: 14px; align-items: center;
-    }
-    .qr-card {
-      margin-top: 12px; border: 2px dashed #4f46e5; border-radius: 14px; padding: 14px;
-      background: linear-gradient(135deg, #eef2ff, #fef3c7); display: flex; justify-content: space-between; align-items: center; gap: 12px;
-      cursor: pointer;
-    }
-    .qr-box {
-      width: 112px; height: 112px; background: #fff; border: 2px solid #312e81;
-      border-radius: 10px; display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-    }
-    .photo-lg {
-      width: 82px; height: 82px; border-radius: 12px; object-fit: cover; border: 2px solid #4f46e5;
-      background: #e0e7ff; display: flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 700; color: #312e81; flex-shrink: 0;
-    }
-    .status-box { margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13px; background: #0f172a; color: #a7f3d0; border: 1px solid #334155; white-space: pre-wrap; direction: ltr; text-align: left; }
-    .warn-box { margin-top: 10px; padding: 10px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; display: none; background: #fff1f2; color: #be123c; border: 1px solid #fda4af; }
-    table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
-    th, td { border-bottom: 1px solid var(--border); padding: 9px 8px; text-align: right; vertical-align: middle; }
-    th { background: #eef2ff; color: #312e81; }
-    .row-photo { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; border: 1px solid var(--border); }
-    #reader { margin-top: 10px; border-radius: 12px; overflow: hidden; display: none; min-height: 240px; background: #090d16; border: 3px solid #0d9488; }
-    .check-row { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--muted); }
-    .check-row input { width: auto; margin: 0; }
-    @media print {
-      body * { visibility: hidden; }
-      #printableCard, #printableCard * { visibility: visible; }
-      #printableCard { position: fixed; left: 24px; top: 24px; width: 350px; border: 2px solid #312e81; }
-    }
+    :root { --teal:#0f766e; --teal2:#115e59; --navy:#1e3a8a; --navy2:#1d4ed8; --bg:#f1f5f9; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --ok:#15803d; --warn:#b45309; --bad:#b91c1c; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; }
+    header { background:linear-gradient(135deg,var(--teal),var(--navy)); color:#fff; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; position:sticky; top:0; z-index:20; }
+    header h1 { font-size:17px; margin:0; }
+    header .who { font-size:12px; opacity:.9; }
+    .nav { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+    .nav button { border:0; border-radius:8px; padding:7px 11px; font-size:13px; font-weight:700; cursor:pointer; background:rgba(255,255,255,.16); color:#fff; }
+    .nav button.active { background:#fff; color:var(--navy); }
+    .nav button.logout { background:rgba(15,23,42,.35); }
+    .wrap { max-width:1160px; margin:0 auto; padding:14px; padding-bottom:env(safe-area-inset-bottom,20px); }
+    .narrow { max-width:520px; margin:0 auto; }
+    .card { background:#fff; border-radius:14px; padding:16px; margin-bottom:12px; box-shadow:0 2px 10px rgba(15,23,42,.07); }
+    h2 { font-size:19px; margin:0 0 4px; }
+    p.sub { margin:0 0 12px; color:var(--muted); font-size:13px; }
+    label { display:block; font-size:12px; font-weight:700; margin:8px 0 4px; color:#334155; }
+    input, select { width:100%; padding:10px 11px; border:1px solid #cbd5e1; border-radius:9px; font-size:14px; background:#fff; }
+    .btn { border:0; border-radius:9px; padding:10px 14px; font-size:14px; font-weight:700; cursor:pointer; background:var(--teal); color:#fff; }
+    .btn.navy { background:var(--navy2); }
+    .btn.ghost { background:#e2e8f0; color:var(--ink); }
+    .btn.sm { padding:6px 10px; font-size:12px; }
+    .btn.block { width:100%; margin-top:12px; }
+    .row { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
+    .field { flex:1 1 150px; min-width:130px; }
+    .chips { display:flex; flex-wrap:wrap; gap:6px; font-size:12px; }
+    .chip { background:#e2e8f0; color:#334155; border-radius:999px; padding:4px 10px; font-weight:600; }
+    .viewer { position:relative; background:#020617; border-radius:14px; overflow:hidden; aspect-ratio:1/1; margin-top:10px; }
+    video { width:100%; height:100%; object-fit:cover; display:block; }
+    .frame { position:absolute; inset:18%; border:3px solid rgba(255,255,255,.88); border-radius:16px; pointer-events:none; box-shadow:0 0 0 999px rgba(2,6,23,.35); }
+    .idle { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#cbd5e1; font-size:14px; text-align:center; padding:20px; }
+    #result { border-radius:12px; padding:14px; margin-top:12px; display:none; }
+    #result.ok { background:#dcfce7; color:#14532d; display:block; }
+    #result.already { background:#fef3c7; color:#78350f; display:block; }
+    #result.bad { background:#fee2e2; color:#7f1d1d; display:block; }
+    .big { font-size:18px; font-weight:800; }
+    .small { font-size:13px; margin-top:4px; }
+    .msg { font-size:13px; font-weight:700; min-height:18px; margin-top:8px; }
+    .msg.err { color:var(--bad); } .msg.ok { color:var(--ok); }
+    .stats { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
+    .stat { background:#eff6ff; color:var(--navy); border-radius:10px; padding:8px 12px; font-size:12px; }
+    .stat b { display:block; font-size:17px; }
+    .tw { overflow-x:auto; }
+    table { width:100%; border-collapse:collapse; font-size:13px; }
+    th, td { text-align:left; padding:8px 9px; border-bottom:1px solid var(--line); white-space:nowrap; }
+    th { background:#f8fafc; color:#475569; font-size:12px; }
+    td.num { text-align:right; font-variant-numeric:tabular-nums; }
+    .badge { padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
+    .b-Present { background:#dcfce7; color:#166534; } .b-Absent { background:#fee2e2; color:#991b1b; } .b-Leave { background:#fef3c7; color:#92400e; }
+    ul#history { list-style:none; padding:0; margin:8px 0 0; font-size:13px; }
+    ul#history li { display:flex; justify-content:space-between; gap:8px; padding:7px 0; border-bottom:1px solid var(--line); }
+    .modal-bg { position:fixed; inset:0; background:rgba(15,23,42,.55); display:flex; align-items:center; justify-content:center; padding:14px; z-index:50; }
+    .modal { background:#fff; border-radius:14px; width:100%; max-width:560px; max-height:86vh; overflow:auto; padding:18px; box-shadow:0 12px 32px rgba(15,23,42,.25); }
+    .detail-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:8px; margin:10px 0; }
+    .kv { background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:9px 11px; }
+    .kv small { display:block; color:var(--muted); font-size:11px; }
+    .kv b { font-size:14px; }
+    [hidden] { display:none !important; }
   </style>
-  <script src="https://unpkg.com/html5-qrcode"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 <body>
-  <div class="wrap">
-    <div class="top">
-      <div>
-        <h1>اسکول حاضری QR سسٹم (QR-Only Scanner)</h1>
-        <p id="banner">مقام: Playground Gate | کلاس: Nursery - A | ٹیچر: Ms. Ayesha</p>
-      </div>
-      <div class="badge">QR-Only Mode</div>
-    </div>
 
-    <div class="bar">
-      <div>
-        <label>اسکیننگ مقام (Location)</label>
-        <select id="locationSelect" onchange="saveMeta()">
-          <option value="Playground Gate">Playground Gate</option>
-          <option value="Main Assembly">Main Assembly</option>
-          <option value="Classroom Desk">Classroom Desk</option>
-        </select>
-      </div>
-      <div>
-        <label>کلاس / ٹیچر منتخب کریں</label>
-        <select id="classSelect" onchange="onClassChange()"></select>
-      </div>
-      <div>
-        <label>نئی کلاس + ٹیچر + PIN</label>
-        <div style="display:flex;gap:6px;">
-          <input id="newClass" placeholder="1st - A" />
-          <input id="newTeacher" placeholder="Sir Bilal" />
-          <input id="newPin" class="ltr" placeholder="3033" style="max-width:78px;" />
-        </div>
-      </div>
-      <div>
-        <button class="btn-primary" style="width:100%;" onclick="addClass()">+ نئی کلاس شامل کریں</button>
-      </div>
-    </div>
-
-    <div class="grid">
-      <div class="card">
-        <h2>1. QR اسکینر (کارڈ سے پہچان اور خودکار اندراج)</h2>
-        <label>ٹیچر PIN</label>
-        <input id="pin" class="ltr" value="1011" />
-        <label>Student ID (دستی یا QR سے)</label>
-        <input id="studentId" class="ltr" value="NUR-A-101" oninput="renderPreview(); generateQrCard();" />
-        <label>Cooldown (منٹ — ڈپلیکیٹ وارننگ)</label>
-        <input id="cooldown" class="ltr" type="number" value="30" min="1" max="720" />
-
-        <label class="check-row">
-          <input id="kioskLoop" type="checkbox" checked />
-          ہر QR اسکین کے بعد اسکینر خود بخود اگلے کارڈ کے لیے تیار رہے
-        </label>
-
-        <div class="btns">
-          <button class="btn-accent" onclick="startQrScanner()">QR اسکین کیمرہ شروع کریں</button>
-          <button class="btn-warn" onclick="stopQrScanner()">QR کیمرہ روکیں</button>
-          <button class="btn-ok" onclick="recordScan(document.getElementById('studentId').value.trim())">دستی QR حاضری</button>
-          <button class="btn-danger" onclick="recordScan(document.getElementById('studentId').value.trim(), '9999')">403 ٹیسٹ</button>
-        </div>
-
-        <div id="warnBox" class="warn-box"></div>
-        <div id="reader"></div>
-
-        <div class="kiosk-card">
-          <div id="previewPhoto" class="photo-lg">SA</div>
-          <div>
-            <div id="previewName" style="font-size:19px;font-weight:700;">سعد احمد</div>
-            <div id="previewMeta" style="font-size:13px;color:#475569;">NUR-A-101 • Nursery - A • Ms. Ayesha</div>
-            <div id="previewTime" style="font-size:12px;color:#0f766e;margin-top:4px;">انتظارِ QR اسکین...</div>
-          </div>
-        </div>
-
-        <div id="apiBox" class="status-box">QR-Only scanner ready...</div>
-      </div>
-
-      <div class="card">
-        <h2>2. طالب علم رجسٹریشن اور QR کارڈ</h2>
-        <label>طالب علم ID</label>
-        <input id="regId" class="ltr" placeholder="NUR-A-102" />
-        <label>نام</label>
-        <input id="regName" placeholder="مریم نور" />
-        <label>تصویر</label>
-        <input id="regPhoto" type="file" accept="image/*" capture="environment" />
-
-        <div class="btns">
-          <button class="btn-primary" onclick="saveStudent()">سیو + QR کارڈ بنائیں</button>
-          <button class="btn-ghost" onclick="generateQrCard()">موجودہ ID کا QR بنائیں</button>
-          <button class="btn-warn" onclick="window.print()">کارڈ پرنٹ کریں</button>
-        </div>
-
-        <div id="printableCard" class="qr-card" onclick="recordScan(document.getElementById('studentId').value.trim())" title="ٹیسٹ کے لیے اس کارڈ پر کلک بھی کر سکتے ہیں">
-          <div style="display:flex;gap:10px;align-items:center;">
-            <div id="cardPhoto" class="photo-lg" style="width:60px;height:60px;font-size:18px;">SA</div>
-            <div>
-              <div id="cardName" style="font-weight:700;font-size:16px;">سعد احمد</div>
-              <div id="cardMeta" style="font-size:12px;color:#475569;">NUR-A-101 • Nursery - A</div>
-              <div id="cardTeacher" style="font-size:11px;color:#312e81;margin-top:3px;">Teacher: Ms. Ayesha</div>
-            </div>
-          </div>
-          <div id="qrBox" class="qr-box"></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card" style="margin-top:14px;">
-      <h2>3. بیک اینڈ حاضری لاگ (کلاس، ٹیچر اور مقام کے ساتھ)</h2>
-      <div class="btns">
-        <button class="btn-ghost" onclick="clearLogs()">اس کلاس کا لاگ صاف کریں</button>
-      </div>
-      <table>
-        <thead>
-          <tr>
-            <th>فوٹو</th><th>وقت</th><th>مقام</th><th>ID</th><th>طالب علم</th><th>کلاس</th><th>ٹیچر</th><th>اسٹیٹس</th><th>سرور</th>
-          </tr>
-        </thead>
-        <tbody id="logBody"></tbody>
-      </table>
-    </div>
+<header id="topBar" hidden>
+  <div>
+    <h1>360 School Hub</h1>
+    <div class="who" id="whoLine"></div>
   </div>
+  <nav class="nav" aria-label="Sections">
+    <button type="button" data-view="scan" class="active">QR Scanner</button>
+    <button type="button" data-view="attendance">Attendance</button>
+    <button type="button" data-view="fees">Fees</button>
+    <button type="button" data-view="parents">Parents</button>
+    <button type="button" data-view="staff">Salary / Staff</button>
+    <button type="button" id="logoutAll" class="logout">Logout</button>
+  </nav>
+</header>
 
-  <script>
-    const WEBHOOK_URL = "https://primary-production-34a63.up.railway.app/webhook/school-submit";
-    const DEVICE_ID = "QR-" + (localStorage.getItem("kiosk_dev_id") || (() => {
-      const v = Math.random().toString(36).slice(2, 7).toUpperCase();
-      localStorage.setItem("kiosk_dev_id", v);
-      return v;
-    })());
+<main class="wrap">
+  <!-- 1. LOGIN SCREEN -->
+  <section id="loginView" class="narrow">
+    <div class="card">
+      <h2>School Login</h2>
+      <p class="sub">Sign in first to open the QR Scanner. Admin sections require PIN verification.</p>
+      <form id="loginForm" autocomplete="off" novalidate>
+        <label for="schoolId">School ID</label>
+        <input id="schoolId" type="text" value="SCH-DEMO-01" autocapitalize="characters" required />
+        <label for="loginPin">PIN</label>
+        <input id="loginPin" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter PIN" required />
+        <label for="className">Class</label>
+        <input id="className" type="text" placeholder="e.g. Nursery - A" required />
+        <label for="teacherName">Teacher Name</label>
+        <input id="teacherName" type="text" placeholder="e.g. Ms. Ayesha" required />
+        <label for="location">Scan Location</label>
+        <input id="location" type="text" placeholder="e.g. Main Gate" required />
+        <button class="btn block" type="submit" id="loginBtn">Login &amp; Open QR Scanner</button>
+        <div class="msg err" id="loginErr" role="alert"></div>
+      </form>
+    </div>
+  </section>
 
-    let scanner = null;
-    let running = false;
-    let lastScanCode = "";
-    let lastScanAt = 0;
+  <!-- 2. QR SCANNER ONLY -->
+  <section id="view-scan" class="narrow" hidden>
+    <div class="card">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <div class="chips" id="scanChips"></div>
+        <button class="btn ghost sm" id="camBtn" type="button">Start Camera</button>
+      </div>
+      <div class="viewer">
+        <video id="video" playsinline muted></video>
+        <div class="frame"></div>
+        <div class="idle" id="idle">Camera is off</div>
+      </div>
+      <div id="result" role="status" aria-live="polite">
+        <div class="big" id="resTitle"></div>
+        <div class="small" id="resDetail"></div>
+        <div style="margin-top:10px" id="resActions" hidden>
+          <button class="btn navy sm" id="openStudentDetail" type="button">View Details</button>
+        </div>
+      </div>
+    </div>
+    <div class="card">
+      <strong>Recent Scans</strong>
+      <ul id="history"><li><span style="color:#64748b">No scans yet</span></li></ul>
+    </div>
+  </section>
 
-    const DEFAULT_CLASSES = [
-      { id: "nursery-a", className: "Nursery - A", teacher: "Ms. Ayesha", pin: "1011", students: [{ id: "NUR-A-101", name: "سعد احمد", photo: "" }], logs: [] },
-      { id: "prep-a", className: "Prep - A", teacher: "Ms. Sana", pin: "1022", students: [{ id: "PRP-A-101", name: "زویا علی", photo: "" }], logs: [] }
-    ];
+  <!-- 3. ADMIN PIN GATE (shown when opening protected tabs) -->
+  <section id="adminGate" class="narrow" hidden>
+    <div class="card">
+      <h2>Admin PIN Verification</h2>
+      <p class="sub" id="adminGateSub">Enter the Admin PIN to open this section.</p>
+      <form id="adminGateForm" autocomplete="off">
+        <label for="adminPinInput">Admin PIN</label>
+        <input id="adminPinInput" type="password" inputmode="numeric" autocomplete="off" required />
+        <div class="row" style="margin-top:12px">
+          <button class="btn navy" type="submit">Unlock Section</button>
+          <button class="btn ghost" type="button" id="backToScan">Back to QR Scanner</button>
+        </div>
+        <div class="msg err" id="adminGateErr"></div>
+      </form>
+    </div>
+  </section>
 
-    let state = (() => {
-      try {
-        const s = JSON.parse(localStorage.getItem("school_qr_only_v1") || "null");
-        return s?.classes?.length ? s : { location: "Playground Gate", activeId: "nursery-a", classes: DEFAULT_CLASSES };
-      } catch (_) {
-        return { location: "Playground Gate", activeId: "nursery-a", classes: DEFAULT_CLASSES };
-      }
-    })();
+  <!-- ATTENDANCE -->
+  <section id="view-attendance" hidden>
+    <div class="card">
+      <div class="row">
+        <div class="field"><label for="aDate">Date</label><input id="aDate" type="date" /></div>
+        <div class="field"><label style="margin-top:24px"><input id="aAll" type="checkbox" style="width:auto" /> All dates</label></div>
+        <div class="field"><label for="aClass">Class</label><select id="aClass"><option value="">All</option></select></div>
+        <div class="field"><label for="aStatus">Status</label><select id="aStatus"><option value="">All</option><option>Present</option><option>Absent</option><option>Leave</option></select></div>
+        <div><button class="btn navy" id="aRefresh" type="button">Refresh</button></div>
+        <div><button class="btn ghost" id="aCsv" type="button">CSV</button></div>
+      </div>
+      <div class="msg" id="aMsg"></div>
+    </div>
+    <div class="card"><div class="stats" id="aStats"></div><div class="tw" id="aTable"></div></div>
+  </section>
 
-    function saveState() {
-      try { localStorage.setItem("school_qr_only_v1", JSON.stringify(state)); } catch (_) {}
-    }
+  <!-- FEES -->
+  <section id="view-fees" hidden>
+    <div class="card">
+      <strong>Add Fee Entry</strong>
+      <form id="fForm" class="row" style="margin-top:8px" autocomplete="off">
+        <div class="field"><label for="fDate">Date</label><input id="fDate" type="date" required /></div>
+        <div class="field"><label for="fSid">Student ID</label><input id="fSid" list="studentIds" required /></div>
+        <div class="field"><label for="fName">Student Name</label><input id="fName" required /></div>
+        <div class="field"><label for="fMonth">Fee Month</label><input id="fMonth" required /></div>
+        <div class="field"><label for="fDue">Due</label><input id="fDue" type="number" min="0" step="1" /></div>
+        <div class="field"><label for="fPaid">Paid</label><input id="fPaid" type="number" min="0" step="1" /></div>
+        <div class="field"><label for="fMethod">Method</label><select id="fMethod"><option>Cash</option><option>Bank</option><option>JazzCash</option><option>Easypaisa</option></select></div>
+        <div class="field"><label for="fNote">Note</label><input id="fNote" /></div>
+        <div><button class="btn navy" type="submit">Save Entry</button></div>
+      </form>
+      <datalist id="studentIds"></datalist>
+      <div class="msg" id="fMsg"></div>
+    </div>
+    <div class="card">
+      <div class="row" style="margin-bottom:8px">
+        <div class="field"><label for="fSearch">Search Student</label><input id="fSearch" placeholder="ID or Name" /></div>
+        <div><button class="btn ghost" id="fCsv" type="button">CSV</button></div>
+      </div>
+      <div class="stats" id="fStats"></div><div class="tw" id="fTable"></div>
+    </div>
+  </section>
 
-    function currentClass() {
-      return state.classes.find(c => c.id === state.activeId) || state.classes[0];
-    }
+  <!-- PARENTS -->
+  <section id="view-parents" hidden>
+    <div class="card">
+      <div class="row">
+        <div class="field"><label for="pSearch">Search</label><input id="pSearch" placeholder="Student, Class or WhatsApp" /></div>
+        <div><button class="btn navy" id="pRefresh" type="button">Refresh</button></div>
+        <div><button class="btn ghost" id="pCsv" type="button">CSV</button></div>
+      </div>
+      <div class="msg" id="pMsg"></div>
+    </div>
+    <div class="card"><div class="stats" id="pStats"></div><div class="tw" id="pTable"></div></div>
+  </section>
 
-    function initials(n) {
-      return (n || "ST").trim().split(/\s+/).slice(0, 2).map(x => x[0]).join("").toUpperCase();
-    }
+  <!-- SALARY / STAFF -->
+  <section id="view-staff" hidden>
+    <div class="card">
+      <strong>Add Salary / Staff Entry</strong>
+      <form id="sForm" class="row" style="margin-top:8px" autocomplete="off">
+        <div class="field"><label for="sDate">Date</label><input id="sDate" type="date" required /></div>
+        <div class="field"><label for="sId">Staff ID</label><input id="sId" required /></div>
+        <div class="field"><label for="sName">Staff Name</label><input id="sName" required /></div>
+        <div class="field"><label for="sRole">Role</label><input id="sRole" /></div>
+        <div class="field"><label for="sMonth">For Month</label><input id="sMonth" required /></div>
+        <div class="field"><label for="sType">Type</label><select id="sType"><option>Salary</option><option>Advance</option><option>Bonus</option><option>Deduction</option></select></div>
+        <div class="field"><label for="sAmount">Amount</label><input id="sAmount" type="number" min="0" step="1" required /></div>
+        <div class="field"><label for="sNote">Note</label><input id="sNote" /></div>
+        <div><button class="btn navy" type="submit">Save Entry</button></div>
+      </form>
+      <div class="msg" id="sMsg"></div>
+    </div>
+    <div class="card">
+      <div class="row" style="margin-bottom:8px">
+        <div class="field"><label for="sSearch">Search Staff / Month</label><input id="sSearch" placeholder="Name, ID or Month" /></div>
+        <div><button class="btn ghost" id="sCsv" type="button">CSV</button></div>
+      </div>
+      <div class="stats" id="sStats"></div><div class="tw" id="sTable"></div>
+    </div>
+  </section>
+</main>
 
-    function renderSelects() {
-      document.getElementById("locationSelect").value = state.location || "Playground Gate";
-      const sel = document.getElementById("classSelect");
-      sel.innerHTML = state.classes.map(c =>
-        `<option value="${c.id}" ${c.id === state.activeId ? "selected" : ""}>${c.className} — ${c.teacher}</option>`
-      ).join("");
-    }
+<!-- STUDENT DETAIL MODAL -->
+<div class="modal-bg" id="detailModal" hidden>
+  <div class="modal">
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <strong id="detailTitle" style="font-size:17px">Student Details</strong>
+      <button class="btn ghost sm" id="closeDetail" type="button">Close</button>
+    </div>
+    <div id="detailBody" class="msg">Loading…</div>
+  </div>
+</div>
 
-    function saveMeta() {
-      state.location = document.getElementById("locationSelect").value;
-      saveState();
-      updateBanner();
-    }
+<canvas id="work" hidden></canvas>
 
-    function updateBanner() {
-      const cls = currentClass();
-      document.getElementById("banner").textContent =
-        `مقام: ${state.location} | کلاس: ${cls.className} | ٹیچر: ${cls.teacher} | ${DEVICE_ID}`;
-    }
+<script>
+(function () {
+  'use strict';
+  var SUBMIT_API = 'https://primary-production-34a63.up.railway.app/webhook/school-submit';
+  var ADMIN_API  = 'https://primary-production-34a63.up.railway.app/webhook/school-admin';
+  var SESSION_KEY = 'school_hub_session_v1';
+  var COOLDOWN_MS = 8000;
+  var ID_RE = /^[A-Za-z0-9_-]{2,40}$/;
+  var SCHOOL_RE = /^[A-Za-z0-9-]{3,30}$/;
 
-    function onClassChange() {
-      state.activeId = document.getElementById("classSelect").value;
-      const cls = currentClass();
-      document.getElementById("pin").value = cls.pin;
-      document.getElementById("studentId").value = cls.students[0]?.id || "";
-      saveState();
-      updateBanner();
-      renderPreview();
-      generateQrCard();
-      renderLogs();
-    }
+  var $ = function (id) { return document.getElementById(id); };
+  var session = null, adminPin = '', pendingView = 'attendance';
+  var cache = { attendance: null, fees: null, parents: null, staff: null };
+  var stream = null, rafId = 0, lastTick = 0, busy = false, lastSeen = {}, history = [], lastScannedId = '';
 
-    function addClass() {
-      const className = document.getElementById("newClass").value.trim();
-      const teacher = document.getElementById("newTeacher").value.trim() || "Class Teacher";
-      const pin = document.getElementById("newPin").value.trim() || "1099";
-      if (!className) return alert("کلاس کا نام لکھیں۔");
-      const id = className.toLowerCase().replace(/[^a-z0-9]+/g, "-") + "-" + Date.now().toString().slice(-3);
-      state.classes.push({ id, className, teacher, pin, students: [], logs: [] });
-      state.activeId = id;
-      document.getElementById("newClass").value = "";
-      document.getElementById("newTeacher").value = "";
-      document.getElementById("newPin").value = "";
-      renderSelects();
-      onClassChange();
-    }
+  function clean(v, max) {
+    return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max || 60);
+  }
+  function num(v) { var n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return isFinite(n) ? n : 0; }
+  function money(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 0 }); }
+  function norm(s) { return String(s == null ? '' : s).toLowerCase(); }
+  function isoToDmy(iso) { var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || ''); return m ? m[3] + '-' + m[2] + '-' + m[1] : ''; }
+  function todayKarachi() {
+    var p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Karachi', day: '2-digit', month: '2-digit', year: 'numeric' }).formatToParts(new Date());
+    var g = function (t) { return p.filter(function (x) { return x.type === t; })[0].value; };
+    return { iso: g('year') + '-' + g('month') + '-' + g('day'), monthLabel: new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Karachi', month: 'short', year: 'numeric' }).format(new Date()) };
+  }
+  function msg(id, text, kind) { var el = $(id); el.textContent = text || ''; el.className = 'msg' + (kind ? ' ' + kind : ''); }
+  function clear(el) { while (el.firstChild) el.removeChild(el.firstChild); return el; }
+  function stat(parent, title, value) {
+    var d = document.createElement('div'); d.className = 'stat';
+    var b = document.createElement('b'); b.textContent = value; d.appendChild(b); d.appendChild(document.createTextNode(title)); parent.appendChild(d);
+  }
 
-    function findStudent(id) {
-      return currentClass().students.find(s => s.id.toLowerCase() === (id || "").trim().toLowerCase());
-    }
+  function parseQr(raw, schoolId) {
+    var text = String(raw == null ? '' : raw).trim();
+    if (!text) return { ok: false, error: 'Empty QR code' };
+    var id = text, school = '';
+    try {
+      if (text.charAt(0) === '{') { var o = JSON.parse(text); id = String(o.student_id || ''); school = String(o.school_id || ''); }
+      else if (/^https?:\/\//i.test(text)) { var u = new URL(text); id = u.searchParams.get('student_id') || ''; school = u.searchParams.get('school_id') || ''; }
+      else if (text.indexOf('|') > 0) { var parts = text.split('|'); school = parts[0].trim(); id = parts.slice(1).join('|').trim(); }
+    } catch (e) { return { ok: false, error: 'Not a student QR code' }; }
+    id = id.trim();
+    if (!ID_RE.test(id)) return { ok: false, error: 'Not a student QR code' };
+    if (school && school.toLowerCase() !== String(schoolId).toLowerCase()) return { ok: false, error: 'QR belongs to another school' };
+    return { ok: true, student_id: id };
+  }
 
-    function renderAvatar(el, st, fallbackText) {
-      if (st?.photo) {
-        el.innerHTML = `<img src="${st.photo}" alt="${st.name}" style="width:100%;height:100%;object-fit:cover;border-radius:10px;" />`;
-      } else {
-        el.textContent = initials(st?.name || fallbackText || "ST");
-      }
-    }
+  function buildSubmitUrl(s, studentId) {
+    var q = new URLSearchParams();
+    q.set('school_id', s.school_id); q.set('student_id', studentId); q.set('class_name', s.class_name);
+    q.set('teacher', s.teacher); q.set('pin', s.pin); q.set('location', s.location);
+    return SUBMIT_API + '?' + q.toString();
+  }
 
-    function renderPreview(timeText = null) {
-      const cls = currentClass();
-      const id = document.getElementById("studentId").value.trim();
-      const st = findStudent(id);
-      renderAvatar(document.getElementById("previewPhoto"), st, id);
-      document.getElementById("previewName").textContent = st?.name || "QR کارڈ اسکین کریں";
-      document.getElementById("previewMeta").textContent = `${id || "-"} • ${cls.className} • ${cls.teacher}`;
-      if (timeText) document.getElementById("previewTime").textContent = timeText;
-    }
-
-    function generateQrCard() {
-      const cls = currentClass();
-      const id = document.getElementById("studentId").value.trim() || "STU-101";
-      const st = findStudent(id);
-      const name = st?.name || id;
-
-      document.getElementById("cardName").textContent = name;
-      document.getElementById("cardMeta").textContent = `${id} • ${cls.className}`;
-      document.getElementById("cardTeacher").textContent = `Teacher: ${cls.teacher}`;
-      renderAvatar(document.getElementById("cardPhoto"), st, id);
-
-      const qrBox = document.getElementById("qrBox");
-      qrBox.innerHTML = "";
-      const payload = JSON.stringify({
-        classId: cls.id,
-        className: cls.className,
-        teacher: cls.teacher,
-        studentId: id,
-        name: name
+  function adminApi(module, action, data, pinOverride) {
+    var pin = pinOverride || adminPin;
+    return fetch(ADMIN_API, {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
+      body: JSON.stringify({ school_id: session.school_id, admin_pin: pin, module: module, action: action, data: data || {} })
+    }).then(function (res) {
+      return res.text().then(function (t) {
+        var j = null; try { j = JSON.parse(t); } catch (e) {}
+        if (res.status === 403 && action !== 'login') { adminPin = ''; throw new Error('PIN expired or invalid.'); }
+        if (!res.ok || !j || j.status !== 'ok') throw new Error((j && j.message) || ('Server error (' + res.status + ')'));
+        return j;
       });
-      if (window.QRCode) {
-        new QRCode(qrBox, { text: payload, width: 100, height: 100, colorDark: "#312e81", colorLight: "#ffffff" });
-      } else {
-        qrBox.textContent = id;
-      }
+    });
+  }
+
+  function hideAllViews() {
+    ['loginView', 'view-scan', 'adminGate', 'view-attendance', 'view-fees', 'view-parents', 'view-staff'].forEach(function (id) { $(id).hidden = true; });
+  }
+
+  function showView(name) {
+    if (!session) { $('topBar').hidden = true; hideAllViews(); $('loginView').hidden = false; return; }
+    $('topBar').hidden = false;
+    document.querySelectorAll('.nav button[data-view]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-view') === name); });
+    if (name !== 'scan') stopCamera();
+
+    if (name === 'scan') {
+      hideAllViews(); $('view-scan').hidden = false;
+      history.replaceState(null, '', '#scan');
+      return;
     }
 
-    function readFile(file) {
-      return new Promise((res, rej) => {
-        const r = new FileReader();
-        r.onload = () => res(r.result);
-        r.onerror = rej;
-        r.readAsDataURL(file);
+    if (!adminPin) {
+      pendingView = name;
+      hideAllViews(); $('adminGate').hidden = false;
+      $('adminGateSub').textContent = 'Enter Admin PIN to open ' + name.toUpperCase() + '.';
+      $('adminPinInput').value = session.pin || '';
+      $('adminGateErr').textContent = '';
+      return;
+    }
+
+    hideAllViews(); $('view-' + name).hidden = false;
+    history.replaceState(null, '', '#' + name);
+    loaders[name]();
+  }
+
+  function checkTeacherLogin(s) {
+    return fetch(buildSubmitUrl(s, '__login_check__'), { method: 'GET', cache: 'no-store' }).then(function (res) {
+      if (res.status === 404) return { ok: true };
+      if (res.status === 403) return { ok: false, message: 'Wrong School ID or PIN.' };
+      return { ok: false, message: 'Server returned ' + res.status + '.' };
+    });
+  }
+
+  $('loginForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var s = {
+      school_id: clean($('schoolId').value, 30).toUpperCase(),
+      pin: String($('loginPin').value || '').trim(),
+      class_name: clean($('className').value, 40),
+      teacher: clean($('teacherName').value, 40),
+      location: clean($('location').value, 40)
+    };
+    if (!SCHOOL_RE.test(s.school_id) || !/^\d{4,12}$/.test(s.pin) || !s.class_name || !s.teacher || !s.location) {
+      $('loginErr').textContent = 'Fill all fields with a valid School ID and PIN.'; return;
+    }
+    $('loginErr').textContent = ''; $('loginBtn').disabled = true; $('loginBtn').textContent = 'Checking…';
+    checkTeacherLogin(s).then(function (r) {
+      if (!r.ok) { $('loginErr').textContent = r.message; return; }
+      session = s;
+      try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)); } catch (x) {}
+      $('whoLine').textContent = s.school_id + ' • ' + s.teacher;
+      renderChips();
+      showView('scan');
+      startCamera();
+    }).catch(function () { $('loginErr').textContent = 'Cannot reach server.'; })
+      .then(function () { $('loginBtn').disabled = false; $('loginBtn').textContent = 'Login & Open QR Scanner'; });
+  });
+
+  $('adminGateForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var pin = String($('adminPinInput').value || '').trim();
+    if (!/^\d{4,12}$/.test(pin)) { $('adminGateErr').textContent = 'Enter numeric Admin PIN.'; return; }
+    $('adminGateErr').textContent = '';
+    adminApi('auth', 'login', {}, pin).then(function () {
+      adminPin = pin;
+      showView(pendingView);
+    }).catch(function (err) { $('adminGateErr').textContent = err.message || 'Invalid PIN.'; });
+  });
+  $('backToScan').addEventListener('click', function () { showView('scan'); });
+
+  document.querySelectorAll('.nav button[data-view]').forEach(function (b) {
+    b.addEventListener('click', function () { showView(b.getAttribute('data-view')); });
+  });
+  $('logoutAll').addEventListener('click', function () {
+    stopCamera(); session = null; adminPin = ''; cache = { attendance: null, fees: null, parents: null, staff: null };
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (x) {}
+    showView('login');
+  });
+
+  function renderChips() {
+    var el = clear($('scanChips'));
+    [session.school_id, session.class_name, session.teacher, session.location].forEach(function (t) {
+      var c = document.createElement('span'); c.className = 'chip'; c.textContent = t; el.appendChild(c);
+    });
+  }
+
+  function startCamera() {
+    if (stream || !navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) return;
+    navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' } }, audio: false }).then(function (s) {
+      stream = s; var v = $('video'); v.srcObject = s; v.setAttribute('playsinline', 'true'); return v.play().catch(function () {});
+    }).then(function () {
+      if (!stream) return; $('idle').hidden = true; $('camBtn').textContent = 'Stop Camera';
+      lastTick = 0; rafId = requestAnimationFrame(tick);
+    });
+  }
+  function stopCamera() {
+    if (rafId) cancelAnimationFrame(rafId); rafId = 0;
+    if (stream) { stream.getTracks().forEach(function (t) { t.stop(); }); stream = null; }
+    $('video').srcObject = null; $('idle').hidden = false; $('camBtn').textContent = 'Start Camera';
+  }
+  $('camBtn').addEventListener('click', function () { if (stream) stopCamera(); else startCamera(); });
+
+  function tick(ts) {
+    if (!stream) return; rafId = requestAnimationFrame(tick);
+    if (busy || ts - lastTick < 120) return; lastTick = ts;
+    var v = $('video'); if (!v.videoWidth) return;
+    var scale = Math.min(1, 640 / v.videoWidth), w = Math.round(v.videoWidth * scale), h = Math.round(v.videoHeight * scale);
+    var c = $('work'); c.width = w; c.height = h;
+    var cx = c.getContext('2d', { willReadFrequently: true }); cx.drawImage(v, 0, 0, w, h);
+    var img = cx.getImageData(0, 0, w, h);
+    var code = window.jsQR ? window.jsQR(img.data, w, h, { inversionAttempts: 'dontInvert' }) : null;
+    if (code && code.data) onCode(code.data);
+  }
+
+  function setResult(kind, title, detail, studentId) {
+    var el = $('result'); el.className = kind;
+    $('resTitle').textContent = title; $('resDetail').textContent = detail || '';
+    lastScannedId = studentId || '';
+    $('resActions').hidden = !lastScannedId;
+  }
+
+  function pushHistory(text) {
+    var ul = $('history');
+    if (ul.firstChild && ul.firstChild.querySelector && ul.firstChild.querySelector('span')) clear(ul);
+    var li = document.createElement('li');
+    li.innerHTML = '<span>' + text + '</span><span>' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + '</span>';
+    ul.insertBefore(li, ul.firstChild);
+  }
+
+  function onCode(raw) {
+    var p = parseQr(raw, session.school_id), now = Date.now(), key = p.ok ? p.student_id : 'x:' + raw;
+    if (lastSeen[key] && now - lastSeen[key] < COOLDOWN_MS) return; lastSeen[key] = now;
+    if (!p.ok) { setResult('bad', p.error, '', ''); return; }
+    busy = true; setResult('already', 'Checking…', p.student_id, '');
+    fetch(buildSubmitUrl(session, p.student_id), { method: 'GET', cache: 'no-store' }).then(function (res) {
+      return res.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (e) {} return { status: res.status, body: j }; });
+    }).then(function (r) {
+      var b = r.body || {};
+      if (r.status === 404) { setResult('bad', 'Unknown student', 'QR not registered.', ''); pushHistory(p.student_id + ' — Unknown'); return; }
+      if (r.status === 403) { setResult('bad', 'Not allowed', b.message || 'Check PIN.', ''); return; }
+      if (r.status >= 200 && r.status < 300 && b.status === 'ok') {
+        var title = (b.name || b.student_id) + (b.already_marked ? ' — already marked today' : ' — ' + (b.attendance || 'Present'));
+        setResult(b.already_marked ? 'already' : 'ok', title, [b.class, b.section, b.time].filter(Boolean).join(' • '), b.student_id || p.student_id);
+        pushHistory(title);
+      } else { setResult('bad', 'No confirmation', 'Try again.', ''); }
+    }).catch(function () { delete lastSeen[key]; setResult('bad', 'No connection', 'Scan not saved.', ''); })
+      .then(function () { busy = false; });
+  }
+
+  $('openStudentDetail').addEventListener('click', function () {
+    if (!lastScannedId) return;
+    $('detailModal').hidden = false;
+    $('detailTitle').textContent = 'Student: ' + lastScannedId;
+    $('detailBody').className = 'msg'; $('detailBody').textContent = 'Loading details…';
+    var pinPromise = adminPin ? Promise.resolve(adminPin) : new Promise(function (resolve, reject) {
+      var pin = prompt('Enter Admin PIN to view full student details:');
+      if (!pin) return reject(new Error('PIN required'));
+      adminApi('auth', 'login', {}, pin).then(function () { adminPin = pin; resolve(pin); }, reject);
+    });
+    pinPromise.then(function () {
+      return Promise.all([
+        cache.parents ? Promise.resolve({ rows: cache.parents }) : adminApi('parents', 'list'),
+        cache.attendance ? Promise.resolve({ rows: cache.attendance }) : adminApi('attendance', 'list'),
+        cache.fees ? Promise.resolve({ rows: cache.fees }) : adminApi('fees', 'list')
+      ]);
+    }).then(function (all) {
+      cache.parents = all[0].rows || cache.parents || [];
+      cache.attendance = all[1].rows || cache.attendance || [];
+      cache.fees = all[2].rows || cache.fees || [];
+      var idLow = norm(lastScannedId);
+      var st = cache.parents.filter(function (r) { return norm(r.student_id) === idLow; })[0] || {};
+      var att = cache.attendance.filter(function (r) { return norm(r.student_id) === idLow; }).slice(-5).reverse();
+      var fees = cache.fees.filter(function (r) { return norm(r.student_id) === idLow; }).slice(-5).reverse();
+      var due = 0, paid = 0;
+      cache.fees.filter(function (r) { return norm(r.student_id) === idLow; }).forEach(function (r) { due += num(r.amount_due); paid += num(r.amount_paid); });
+
+      var html = '<div class="detail-grid">' +
+        '<div class="kv"><small>Name</small><b>' + (st.name || lastScannedId) + '</b></div>' +
+        '<div class="kv"><small>Class / Section</small><b>' + ([st.class, st.section].filter(Boolean).join(' - ') || '-') + '</b></div>' +
+        '<div class="kv"><small>Parent WhatsApp</small><b>' + (st.parent_whatsapp || '-') + '</b></div>' +
+        '<div class="kv"><small>Fee Balance</small><b>' + money(due - paid) + '</b></div>' +
+        '</div>' +
+        '<strong>Recent Attendance</strong><div class="tw"><table><thead><tr><th>Date</th><th>Time</th><th>Status</th></tr></thead><tbody>' +
+        (att.map(function (r) { return '<tr><td>' + (r.date || '') + '</td><td>' + (r.time || '') + '</td><td>' + (r.status || '') + '</td></tr>'; }).join('') || '<tr><td colspan="3">No records</td></tr>') +
+        '</tbody></table></div>' +
+        '<strong style="display:block;margin-top:10px">Recent Fees</strong><div class="tw"><table><thead><tr><th>Month</th><th>Due</th><th>Paid</th></tr></thead><tbody>' +
+        (fees.map(function (r) { return '<tr><td>' + (r.month || '') + '</td><td>' + money(num(r.amount_due)) + '</td><td>' + money(num(r.amount_paid)) + '</td></tr>'; }).join('') || '<tr><td colspan="3">No records</td></tr>') +
+        '</tbody></table></div>';
+      $('detailBody').className = ''; $('detailBody').innerHTML = html;
+    }).catch(function (err) { $('detailBody').className = 'msg err'; $('detailBody').textContent = err.message || 'Unable to load details.'; });
+  });
+  $('closeDetail').addEventListener('click', function () { $('detailModal').hidden = true; });
+
+  function renderTable(el, cols, rows) {
+    clear(el);
+    if (!rows.length) { el.innerHTML = '<div style="padding:14px;color:#64748b">No records.</div>'; return; }
+    var t = document.createElement('table'), thead = document.createElement('thead'), hr = document.createElement('tr');
+    cols.forEach(function (c) { var th = document.createElement('th'); th.textContent = c.label; hr.appendChild(th); });
+    thead.appendChild(hr); t.appendChild(thead);
+    var tb = document.createElement('tbody');
+    rows.forEach(function (r) {
+      var tr = document.createElement('tr');
+      cols.forEach(function (c) {
+        var td = document.createElement('td'), v = r[c.key];
+        if (c.render) { var x = c.render(r); if (x && x.nodeType) td.appendChild(x); else td.textContent = x == null ? '' : x; }
+        else if (c.badge && v) { var s = document.createElement('span'); s.className = 'badge b-' + String(v).replace(/[^A-Za-z]/g, ''); s.textContent = v; td.appendChild(s); }
+        else { if (c.num) { td.className = 'num'; v = money(num(v)); } td.textContent = v == null ? '' : String(v); }
+        tr.appendChild(td);
       });
-    }
+      tb.appendChild(tr);
+    });
+    t.appendChild(tb); el.appendChild(t);
+  }
 
-    async function saveStudent() {
-      const cls = currentClass();
-      const id = document.getElementById("regId").value.trim();
-      const name = document.getElementById("regName").value.trim();
-      const file = document.getElementById("regPhoto").files[0];
-      if (!id || !name) return alert("ID اور نام لازمی ہیں۔");
+  function downloadCsv(name, headers, rows) {
+    var q = function (v) { var s = String(v == null ? '' : v); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
+    var csv = [headers.map(q).join(',')].concat(rows.map(function (r) { return r.map(q).join(','); })).join('\r\n');
+    var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = name; document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  }
 
-      let photo = "";
-      if (file) {
-        try {
-          const raw = await readFile(file);
-          photo = raw.length < 350000 ? raw : "";
-          if (!photo) alert("تصویر بڑی ہے، کارڈ بن گیا لیکن فوٹو سیو نہیں ہوئی۔");
-        } catch (_) { photo = ""; }
-      }
+  var A_COLS = [{ key: 'date', label: 'Date' }, { key: 'time', label: 'Time' }, { key: 'student_id', label: 'ID' }, { key: 'name', label: 'Student' }, { key: 'class', label: 'Class' }, { key: 'section', label: 'Section' }, { key: 'status', label: 'Status', badge: true }, { key: 'teacher_name', label: 'Teacher' }];
+  function aRender() {
+    var d = $('aAll').checked ? '' : isoToDmy($('aDate').value), c = $('aClass').value, s = $('aStatus').value;
+    var rows = (cache.attendance || []).filter(function (r) { return (!d || String(r.date) === d) && (!c || String(r.class) === c) && (!s || String(r.status) === s); });
+    var st = clear($('aStats')); stat(st, 'Records', rows.length);
+    renderTable($('aTable'), A_COLS, rows);
+  }
+  function aLoad() {
+    msg('aMsg', 'Loading…');
+    return adminApi('attendance', 'list').then(function (j) {
+      cache.attendance = j.rows || [];
+      var cls = {}; cache.attendance.forEach(function (r) { if (r.class) cls[r.class] = 1; });
+      var sel = $('aClass'), cur = sel.value; clear(sel); sel.appendChild(new Option('All', ''));
+      Object.keys(cls).sort().forEach(function (k) { sel.appendChild(new Option(k, k)); }); sel.value = cur;
+      msg('aMsg', ''); aRender();
+    }).catch(function (e) { msg('aMsg', e.message, 'err'); });
+  }
+  $('aRefresh').addEventListener('click', aLoad);
+  ['aDate', 'aAll', 'aClass', 'aStatus'].forEach(function (id) { $(id).addEventListener('change', aRender); });
+  $('aCsv').addEventListener('click', function () {
+    var rows = cache.attendance || [];
+    downloadCsv('attendance.csv', A_COLS.map(function (c) { return c.label; }), rows.map(function (r) { return A_COLS.map(function (c) { return r[c.key]; }); }));
+  });
 
-      const idx = cls.students.findIndex(s => s.id.toLowerCase() === id.toLowerCase());
-      const rec = { id, name, photo: photo || (idx >= 0 ? cls.students[idx].photo : "") };
-      if (idx >= 0) cls.students[idx] = rec; else cls.students.unshift(rec);
-      saveState();
+  var F_COLS = [{ key: 'date', label: 'Date' }, { key: 'student_id', label: 'ID' }, { key: 'student_name', label: 'Student' }, { key: 'month', label: 'Month' }, { key: 'amount_due', label: 'Due', num: true }, { key: 'amount_paid', label: 'Paid', num: true }, { key: 'method', label: 'Method' }, { key: 'note', label: 'Note' }];
+  function fRender() {
+    var q = norm($('fSearch').value).trim();
+    var rows = (cache.fees || []).slice().reverse().filter(function (r) { return !q || norm(r.student_id).indexOf(q) !== -1 || norm(r.student_name).indexOf(q) !== -1; });
+    var due = 0, paid = 0; rows.forEach(function (r) { due += num(r.amount_due); paid += num(r.amount_paid); });
+    var st = clear($('fStats')); stat(st, 'Due', money(due)); stat(st, 'Paid', money(paid)); stat(st, 'Balance', money(due - paid));
+    renderTable($('fTable'), F_COLS, rows);
+  }
+  function fLoad() {
+    return adminApi('fees', 'list').then(function (j) { cache.fees = j.rows || []; fRender(); }).catch(function (e) { msg('fMsg', e.message, 'err'); });
+  }
+  $('fSearch').addEventListener('input', fRender);
+  $('fCsv').addEventListener('click', function () {
+    var rows = cache.fees || [];
+    downloadCsv('fees.csv', F_COLS.map(function (c) { return c.label; }), rows.map(function (r) { return F_COLS.map(function (c) { return r[c.key]; }); }));
+  });
+  $('fForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var data = { date: isoToDmy($('fDate').value), student_id: $('fSid').value.trim(), student_name: $('fName').value.trim(), month: $('fMonth').value.trim(), amount_due: num($('fDue').value), amount_paid: num($('fPaid').value), method: $('fMethod').value, note: $('fNote').value.trim() };
+    msg('fMsg', 'Saving…');
+    adminApi('fees', 'add', data).then(function () { msg('fMsg', 'Saved.', 'ok'); ['fSid', 'fName', 'fDue', 'fPaid', 'fNote'].forEach(function (id) { $(id).value = ''; }); return fLoad(); }).catch(function (e) { msg('fMsg', e.message, 'err'); });
+  });
 
-      document.getElementById("studentId").value = id;
-      document.getElementById("regId").value = "";
-      document.getElementById("regName").value = "";
-      document.getElementById("regPhoto").value = "";
-      renderPreview("طالب علم محفوظ + QR کارڈ تیار");
-      generateQrCard();
-    }
+  function pRender() {
+    var q = norm($('pSearch').value).trim();
+    var rows = (cache.parents || []).filter(function (r) { return !q || Object.keys(r).some(function (k) { return norm(r[k]).indexOf(q) !== -1; }); });
+    var cols = [{ key: 'student_id', label: 'ID' }, { key: 'name', label: 'Student' }, { key: 'class', label: 'Class' }, { key: 'section', label: 'Section' }, { key: 'parent_whatsapp', label: 'WhatsApp' },
+      { key: '_wa', label: 'Chat', render: function (r) {
+        var d = String(r.parent_whatsapp || '').replace(/\D/g, ''); if (d.charAt(0) === '0') d = '92' + d.slice(1);
+        if (d.length < 11) return ''; var a = document.createElement('a'); a.href = 'https://wa.me/' + d; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'WhatsApp'; return a;
+      }}];
+    stat(clear($('pStats')), 'Students', rows.length);
+    renderTable($('pTable'), cols, rows);
+  }
+  function pLoad() {
+    msg('pMsg', 'Loading…');
+    return adminApi('parents', 'list').then(function (j) {
+      cache.parents = j.rows || []; msg('pMsg', ''); pRender();
+      var dl = clear($('studentIds')); cache.parents.forEach(function (r) { if (r.student_id) { var o = document.createElement('option'); o.value = r.student_id; o.label = r.name || ''; dl.appendChild(o); } });
+    }).catch(function (e) { msg('pMsg', e.message, 'err'); });
+  }
+  $('pRefresh').addEventListener('click', pLoad);
+  $('pSearch').addEventListener('input', pRender);
+  $('pCsv').addEventListener('click', function () {
+    var rows = cache.parents || [];
+    downloadCsv('parents.csv', ['ID', 'Name', 'Class', 'Section', 'WhatsApp'], rows.map(function (r) { return [r.student_id, r.name, r.class, r.section, r.parent_whatsapp]; }));
+  });
 
-    async function recordScan(studentId, overridePin = null) {
-      const cls = currentClass();
-      const pin = (overridePin ?? document.getElementById("pin").value).trim();
-      if (!studentId || !pin) return;
+  var S_COLS = [{ key: 'date', label: 'Date' }, { key: 'staff_id', label: 'ID' }, { key: 'staff_name', label: 'Name' }, { key: 'role', label: 'Role' }, { key: 'month', label: 'Month' }, { key: 'type', label: 'Type' }, { key: 'amount', label: 'Amount', num: true }, { key: 'note', label: 'Note' }];
+  function sRender() {
+    var q = norm($('sSearch').value).trim();
+    var rows = (cache.staff || []).slice().reverse().filter(function (r) { return !q || norm(r.staff_id).indexOf(q) !== -1 || norm(r.staff_name).indexOf(q) !== -1 || norm(r.month).indexOf(q) !== -1; });
+    var t = { Salary: 0, Advance: 0, Bonus: 0, Deduction: 0 }; rows.forEach(function (r) { if (t[r.type] !== undefined) t[r.type] += num(r.amount); });
+    var st = clear($('sStats')); stat(st, 'Net Out', money(t.Salary + t.Advance + t.Bonus - t.Deduction));
+    renderTable($('sTable'), S_COLS, rows);
+  }
+  function sLoad() {
+    msg('sMsg', 'Loading…');
+    return adminApi('staff', 'list').then(function (j) { cache.staff = j.rows || []; msg('sMsg', ''); sRender(); }).catch(function (e) { msg('sMsg', e.message, 'err'); });
+  }
+  $('sSearch').addEventListener('input', sRender);
+  $('sCsv').addEventListener('click', function () {
+    var rows = cache.staff || [];
+    downloadCsv('staff-salary.csv', S_COLS.map(function (c) { return c.label; }), rows.map(function (r) { return S_COLS.map(function (c) { return r[c.key]; }); }));
+  });
+  $('sForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var data = { date: isoToDmy($('sDate').value), staff_id: $('sId').value.trim(), staff_name: $('sName').value.trim(), role: $('sRole').value.trim(), month: $('sMonth').value.trim(), type: $('sType').value, amount: num($('sAmount').value), note: $('sNote').value.trim() };
+    msg('sMsg', 'Saving…');
+    adminApi('staff', 'add', data).then(function () { msg('sMsg', 'Saved.', 'ok'); ['sId', 'sName', 'sRole', 'sAmount', 'sNote'].forEach(function (id) { $(id).value = ''; }); return sLoad(); }).catch(function (e) { msg('sMsg', e.message, 'err'); });
+  });
 
-      const mins = Math.max(1, Number(document.getElementById("cooldown").value || 30));
-      const now = Date.now();
-      const dup = cls.logs.some(r => r.id.toLowerCase() === studentId.toLowerCase() && (now - (r.ts || 0)) < mins * 60000);
-      const warnBox = document.getElementById("warnBox");
-      if (dup) {
-        warnBox.style.display = "block";
-        warnBox.textContent = `ڈپلیکیٹ کارڈ وارننگ: ${studentId} پچھلے ${mins} منٹ میں پہلے ہی اسکین ہو چکا ہے۔`;
-      } else {
-        warnBox.style.display = "none";
-      }
+  var loaders = { attendance: aLoad, fees: function () { fLoad(); if (!cache.parents) pLoad(); }, parents: pLoad, staff: sLoad };
 
-      const st = findStudent(studentId);
-      const url = `${WEBHOOK_URL}?pin=${encodeURIComponent(pin)}&student_id=${encodeURIComponent(studentId)}&status=Present&class_name=${encodeURIComponent(cls.className)}&teacher=${encodeURIComponent(cls.teacher)}&location=${encodeURIComponent(state.location)}&duplicate=${dup ? "1" : "0"}&device_id=${encodeURIComponent(DEVICE_ID)}`;
-      const box = document.getElementById("apiBox");
-      box.textContent = "Saving QR attendance...";
+  var t = todayKarachi();
+  ['aDate', 'fDate', 'sDate'].forEach(function (id) { $(id).value = t.iso; });
+  $('fMonth').value = t.monthLabel; $('sMonth').value = t.monthLabel;
 
-      try {
-        const res = await fetch(url, { method: "GET" });
-        const text = await res.text();
-        box.textContent = `HTTP ${res.status} | QR Verified\n${text}`;
-        const time = new Date().toLocaleTimeString("en-PK", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        cls.logs.unshift({
-          ts: now, time, location: state.location, id: studentId,
-          name: st?.name || studentId, className: cls.className, teacher: cls.teacher,
-          photo: st?.photo || "", status: res.status === 403 ? "403 Denied" : (dup ? "Present (Dup)" : "Present"),
-          server: `HTTP ${res.status}`
-        });
-        saveState();
-        renderPreview(`QR حاضری ریکارڈ: ${time}`);
-        renderLogs();
-      } catch (err) {
-        box.textContent = "Network/CORS Error: " + err.message;
-      }
-    }
-
-    async function startQrScanner() {
-      if (running) return;
-      if (!window.Html5Qrcode) {
-        alert("QR لائبریری لوڈ نہیں ہوئی۔ پیج ریفریش کریں۔");
-        return;
-      }
-      const readerEl = document.getElementById("reader");
-      readerEl.style.display = "block";
-      const formats = window.Html5QrcodeSupportedFormats ? [Html5QrcodeSupportedFormats.QR_CODE] : undefined;
-      scanner = new Html5Qrcode("reader", formats ? { formatsToSupport: formats } : undefined);
-
-      const onDecoded = async (decodedText) => {
-        let code = decodedText.trim();
-        let nameFromQr = "";
-        try {
-          const p = JSON.parse(code);
-          if (p.classId && state.classes.some(c => c.id === p.classId)) {
-            state.activeId = p.classId;
-            renderSelects();
-            updateBanner();
-            document.getElementById("pin").value = currentClass().pin;
-          }
-          if (p.studentId) code = p.studentId;
-          if (p.name) nameFromQr = p.name;
-        } catch (_) {}
-
-        const now = Date.now();
-        if (code === lastScanCode && (now - lastScanAt) < 3500) return;
-        lastScanCode = code;
-        lastScanAt = now;
-
-        const cls = currentClass();
-        if (!findStudent(code)) {
-          cls.students.unshift({ id: code, name: nameFromQr || code, photo: "" });
-          saveState();
-        }
-
-        document.getElementById("studentId").value = code;
-        renderPreview("QR پہچان لیا گیا...");
-        generateQrCard();
-        await recordScan(code);
-        if (!document.getElementById("kioskLoop").checked) stopQrScanner();
-      };
-
-      const scanConfig = { fps: 12, qrbox: { width: 220, height: 220 } };
-      try {
-        await scanner.start({ facingMode: "environment" }, scanConfig, onDecoded);
-        running = true;
-      } catch (e) {
-        try {
-          const cams = await Html5Qrcode.getCameras();
-          if (!cams?.length) throw new Error("کوئی کیمرہ نہیں ملا۔");
-          await scanner.start(cams[0].id, scanConfig, onDecoded);
-          running = true;
-        } catch (e2) {
-          readerEl.style.display = "none";
-          alert("کیمرہ نہیں چل سکا — براؤزر اجازت چیک کریں: " + e2.message);
-        }
-      }
-    }
-
-    async function stopQrScanner() {
-      if (!scanner) return;
-      try { await scanner.stop(); await scanner.clear(); } catch (_) {}
-      document.getElementById("reader").style.display = "none";
-      running = false;
-    }
-
-    function renderLogs() {
-      const cls = currentClass();
-      const body = document.getElementById("logBody");
-      if (!cls.logs.length) {
-        body.innerHTML = `<tr><td colspan="9" style="text-align:center;color:#64748b;">${cls.className} میں ابھی کوئی لاگ نہیں۔</td></tr>`;
-        return;
-      }
-      body.innerHTML = cls.logs.map(r => {
-        const photo = r.photo
-          ? `<img class="row-photo" src="${r.photo}" alt="${r.id}" />`
-          : `<div class="photo-lg" style="width:36px;height:36px;font-size:12px;">${initials(r.name)}</div>`;
-        return `<tr><td>${photo}</td><td class="ltr">${r.time}</td><td>${r.location}</td><td class="ltr">${r.id}</td><td>${r.name}</td><td>${r.className}</td><td>${r.teacher}</td><td>${r.status}</td><td class="ltr">${r.server}</td></tr>`;
-      }).join("");
-    }
-
-    function clearLogs() {
-      currentClass().logs = [];
-      saveState();
-      renderLogs();
-    }
-
-    renderSelects();
-    onClassChange();
-  </script>
+  try {
+    var saved = JSON.parse(sessionStorage.getItem(SESSION_KEY));
+    if (saved && saved.school_id && saved.pin) {
+      session = saved; $('whoLine').textContent = saved.school_id + ' • ' + saved.teacher;
+      renderChips();
+      var hashView = (location.hash || '').replace('#', '');
+      showView(['scan', 'attendance', 'fees', 'parents', 'staff'].indexOf(hashView) !== -1 ? hashView : 'scan');
+    } else { showView('login'); }
+  } catch (e) { showView('login'); }
+})();
+</script>
 </body>
 </html>
