@@ -25,7 +25,7 @@
     p.sub { margin:0 0 14px; color:var(--muted); font-size:13px; }
     label { display:block; font-size:12px; font-weight:700; margin:10px 0 4px; color:#334155; }
     input, select { width:100%; padding:11px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:15px; background:#fff; }
-    .btn { border:0; border-radius:10px; padding:11px 15px; font-size:14px; font-weight:700; cursor:pointer; background:var(--teal); color:#fff; }
+    .btn { border:0; border-radius:10px; padding:11px 15px; font-size:14px; font-weight:700; cursor:pointer; background:var(--teal); color:#fff; display:inline-flex; align-items:center; justify-content:center; }
     .btn.navy { background:var(--navy2); }
     .btn.ghost { background:#e2e8f0; color:var(--ink); }
     .btn.sm { padding:6px 10px; font-size:12px; }
@@ -180,7 +180,7 @@
       <strong>Add Salary / Staff Entry</strong>
       <form id="sForm" class="row" style="margin-top:8px" autocomplete="off">
         <div class="field"><label for="sDate">Date</label><input id="sDate" type="date" required /></div>
-        <div class="field"><label for="sId">Staff ID</label><input id="sId" required /></div>
+        <div class="field"><label for="sId">Staff ID</label><input id="sId" list="staffDirIds" required /></div>
         <div class="field"><label for="sName">Staff Name</label><input id="sName" required /></div>
         <div class="field"><label for="sRole">Role</label><input id="sRole" /></div>
         <div class="field"><label for="sMonth">For Month</label><input id="sMonth" required /></div>
@@ -189,6 +189,7 @@
         <div class="field"><label for="sNote">Note</label><input id="sNote" /></div>
         <div><button class="btn navy" type="submit">Save Entry</button></div>
       </form>
+      <datalist id="staffDirIds"></datalist>
       <div class="msg" id="sMsg"></div>
     </div>
     <div class="card">
@@ -200,13 +201,23 @@
     </div>
 
     <div class="card">
-      <strong>Teachers &amp; Staff Directory (Joining / Ending)</strong>
+      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
+        <strong>Teachers &amp; Staff Directory (Joining / Ending / Salary)</strong>
+        <div class="row" style="gap:6px">
+          <button class="btn ghost sm" type="button" id="sdTplBtn">Download Template</button>
+          <label class="btn navy sm" style="margin:0;cursor:pointer">
+            Import CSV
+            <input type="file" id="sdCsvFile" accept=".csv,text/csv" hidden />
+          </label>
+        </div>
+      </div>
       <form id="staffDirForm" class="row" style="margin-top:8px" autocomplete="off">
         <div class="field"><label for="sdId">Staff ID</label><input id="sdId" placeholder="STF-01" required /></div>
         <div class="field"><label for="sdName">Name</label><input id="sdName" required /></div>
         <div class="field"><label for="sdRole">Role</label><input id="sdRole" placeholder="Teacher" required /></div>
         <div class="field"><label for="sdJoin">Joining Date</label><input id="sdJoin" type="date" required /></div>
         <div class="field"><label for="sdEnd">Ending Date</label><input id="sdEnd" type="date" /></div>
+        <div class="field"><label for="sdSalary">Salary</label><input id="sdSalary" type="number" min="0" step="1" placeholder="25000" /></div>
         <div class="field">
           <label for="sdStatus">Status</label>
           <select id="sdStatus"><option value="Active">Active</option><option value="Left">Left</option></select>
@@ -214,6 +225,9 @@
         <div><button class="btn navy" type="submit">Save Teacher</button></div>
       </form>
       <div class="msg" id="sdMsg"></div>
+      <div class="row" style="margin-top:8px">
+        <div class="field"><label for="sdSearch">Search Directory</label><input id="sdSearch" placeholder="ID, Name or Role" /></div>
+      </div>
       <div class="tw" id="sdTable" style="margin-top:8px"></div>
     </div>
 
@@ -238,6 +252,20 @@
       <button class="btn ghost sm" id="closeDetail" type="button">Close</button>
     </div>
     <div id="detailBody" class="msg">Loading…</div>
+  </div>
+</div>
+
+<div class="modal-bg" id="staffQrModal" hidden>
+  <div class="modal" style="max-width:360px;text-align:center">
+    <div class="row" style="justify-content:space-between;align-items:center">
+      <strong id="sqTitle">Staff QR</strong>
+      <button class="btn ghost sm" type="button" id="sqClose">Close</button>
+    </div>
+    <div style="margin:14px 0">
+      <img id="sqImg" alt="QR Code" width="220" height="220" style="border:1px solid #e2e8f0;border-radius:10px" />
+    </div>
+    <div id="sqText" style="font-size:13px;font-weight:700;margin-bottom:10px"></div>
+    <button class="btn navy sm" type="button" id="sqPrint">Print Card</button>
   </div>
 </div>
 
@@ -555,16 +583,72 @@
       return Math.floor(mins / 60) + 'h ' + (mins % 60) + 'm';
     }
 
+    function parseCsvLine(line) {
+      var out = [], cur = '', q = false;
+      for (var i = 0; i < line.length; i++) {
+        var ch = line[i];
+        if (ch === '"') { q = !q; }
+        else if (ch === ',' && !q) { out.push(cur.trim()); cur = ''; }
+        else { cur += ch; }
+      }
+      out.push(cur.trim());
+      return out;
+    }
+
+    function syncDatalist(rows) {
+      var dl = $('staffDirIds');
+      clear(dl);
+      rows.forEach(function (r) {
+        var o = document.createElement('option');
+        o.value = r.id;
+        o.label = r.name + ' (' + r.role + ')';
+        dl.appendChild(o);
+      });
+    }
+
+    function openStaffQr(r) {
+      var school = (auth && auth.school_id) || ($('schoolId') && $('schoolId').value.trim()) || 'SCH-DEMO-01';
+      var payload = school + '|' + r.id;
+      $('sqTitle').textContent = r.name + ' (' + r.id + ')';
+      $('sqText').textContent = payload;
+      $('sqImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=' + encodeURIComponent(payload);
+      $('staffQrModal').hidden = false;
+    }
+
     function renderDir() {
-      var rows = getRows(DIR_KEY);
-      renderTable($('sdTable'), [
-        { key: 'id', label: 'ID' },
-        { key: 'name', label: 'Name' },
-        { key: 'role', label: 'Role' },
-        { key: 'joining', label: 'Joining' },
-        { key: 'ending', label: 'Ending' },
-        { key: 'status', label: 'Status' }
-      ], rows);
+      var allRows = getRows(DIR_KEY);
+      syncDatalist(allRows);
+      var q = norm($('sdSearch').value).trim();
+      var rows = allRows.filter(function (r) {
+        return !q || norm(r.id).indexOf(q) !== -1 || norm(r.name).indexOf(q) !== -1 || norm(r.role).indexOf(q) !== -1;
+      });
+      var el = $('sdTable');
+      clear(el);
+      if (!rows.length) { el.innerHTML = '<div style="padding:12px;color:#64748b">No staff records.</div>'; return; }
+
+      var html = '<table><thead><tr><th>ID</th><th>Name</th><th>Role</th><th>Joining</th><th>Ending</th><th>Salary</th><th>Status</th><th>QR</th></tr></thead><tbody>';
+      rows.forEach(function (r) {
+        html += '<tr>' +
+          '<td>' + r.id + '</td>' +
+          '<td>' + r.name + '</td>' +
+          '<td>' + r.role + '</td>' +
+          '<td>' + (r.joining || '-') + '</td>' +
+          '<td>' + (r.ending || '-') + '</td>' +
+          '<td class="num">' + money(num(r.salary)) + '</td>' +
+          '<td>' + (r.status || 'Active') + '</td>' +
+          '<td><button class="btn sm ghost" type="button" data-qr-id="' + r.id + '">QR</button></td>' +
+          '</tr>';
+      });
+      html += '</tbody></table>';
+      el.innerHTML = html;
+
+      el.querySelectorAll('button[data-qr-id]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var id = btn.getAttribute('data-qr-id');
+          var r = getRows(DIR_KEY).find(function (x) { return x.id === id; });
+          if (r) openStaffQr(r);
+        });
+      });
     }
 
     function renderAtt() {
@@ -590,26 +674,21 @@
         msg('sdAttMsg', 'Staff not found: ' + id, 'err');
         return { ok: false, text: 'Staff not found: ' + id };
       }
-
       var today = todayPkt();
       if (staff.status === 'Left' || (staff.ending && staff.ending < today)) {
         msg('sdAttMsg', staff.name + ' is Left / ended.', 'err');
         return { ok: false, text: staff.name + ' is Left' };
       }
-
       var logs = getRows(ATT_KEY);
       var now = nowPkt();
       var row = logs.find(function (r) { return r.date === today && r.id === id; });
-      var outText = '';
-      var ok = true;
-
+      var outText = '', ok = true;
       if (!row) {
         logs.push({ date: today, id: staff.id, name: staff.name, time_in: now, time_out: '', status: 'Time In' });
         outText = staff.name + ' — Time In: ' + now;
         msg('sdAttMsg', outText, 'ok');
       } else if (!row.time_out) {
-        row.time_out = now;
-        row.status = 'Completed';
+        row.time_out = now; row.status = 'Completed';
         outText = staff.name + ' — Time Out: ' + now + ' (' + calcDuration(row.time_in, now) + ')';
         msg('sdAttMsg', outText, 'ok');
       } else {
@@ -622,6 +701,59 @@
       return { ok: ok, text: outText };
     };
 
+    $('sId').addEventListener('input', function () {
+      var id = $('sId').value.trim().toUpperCase();
+      var r = getRows(DIR_KEY).find(function (x) { return x.id === id; });
+      if (r) {
+        $('sName').value = r.name || '';
+        $('sRole').value = r.role || '';
+        if (r.salary && !$('sAmount').value) $('sAmount').value = r.salary;
+      }
+    });
+
+    $('sdSearch').addEventListener('input', renderDir);
+
+    $('sdTplBtn').addEventListener('click', function () {
+      downloadCsv(
+        'staff_template.csv',
+        ['id', 'name', 'role', 'joining', 'ending', 'salary', 'status'],
+        [['STF-01', 'Ali Raza', 'Teacher', '2026-01-10', '', '35000', 'Active']]
+      );
+    });
+
+    $('sdCsvFile').addEventListener('change', function (e) {
+      var file = e.target.files && e.target.files[0];
+      if (!file) return;
+      var reader = new FileReader();
+      reader.onload = function () {
+        var lines = String(reader.result || '').split(/\r?\n/).filter(function (l) { return l.trim(); });
+        if (lines.length < 2) { msg('sdMsg', 'CSV has no rows.', 'err'); return; }
+        var dir = getRows(DIR_KEY), count = 0;
+        for (var i = 1; i < lines.length; i++) {
+          var c = parseCsvLine(lines[i]);
+          var id = String(c[0] || '').trim().toUpperCase();
+          if (!id) continue;
+          var entry = {
+            id: id,
+            name: c[1] || id,
+            role: c[2] || 'Teacher',
+            joining: c[3] || '',
+            ending: c[4] || '',
+            salary: num(c[5] || 0),
+            status: c[6] || 'Active'
+          };
+          var idx = dir.findIndex(function (x) { return x.id === id; });
+          if (idx > -1) dir[idx] = entry; else dir.push(entry);
+          count++;
+        }
+        setRows(DIR_KEY, dir);
+        msg('sdMsg', 'Imported ' + count + ' staff records.', 'ok');
+        renderDir();
+        e.target.value = '';
+      };
+      reader.readAsText(file);
+    });
+
     $('staffDirForm').addEventListener('submit', function (e) {
       e.preventDefault();
       var entry = {
@@ -630,6 +762,7 @@
         role: $('sdRole').value.trim(),
         joining: $('sdJoin').value,
         ending: $('sdEnd').value,
+        salary: num($('sdSalary').value),
         status: $('sdStatus').value
       };
       var rows = getRows(DIR_KEY);
@@ -640,9 +773,9 @@
       renderDir();
     });
 
-    $('sdQrBtn').addEventListener('click', function () {
-      window.scanStaffInSalaryTab($('sdQrInput').value);
-    });
+    $('sqClose').addEventListener('click', function () { $('staffQrModal').hidden = true; });
+    $('sqPrint').addEventListener('click', function () { window.print(); });
+    $('sdQrBtn').addEventListener('click', function () { window.scanStaffInSalaryTab($('sdQrInput').value); });
 
     renderDir();
     renderAtt();
