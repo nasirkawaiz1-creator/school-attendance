@@ -4,39 +4,38 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <meta name="theme-color" content="#0f766e" />
-  <title>School Attendance &amp; Admin</title>
+  <title>School Login &amp; Hub</title>
   <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
   <style>
-    :root { --teal:#0f766e; --teal2:#115e59; --navy:#1e3a8a; --navy2:#1d4ed8; --bg:#f1f5f9; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --ok:#15803d; --warn:#b45309; --bad:#b91c1c; }
+    :root { --teal:#0f766e; --navy:#1e3a8a; --navy2:#1d4ed8; --bg:#f1f5f9; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --ok:#15803d; --bad:#b91c1c; }
     * { box-sizing:border-box; }
     body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; }
     header { background:linear-gradient(135deg,var(--teal),var(--navy)); color:#fff; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; position:sticky; top:0; z-index:20; }
     header h1 { font-size:17px; margin:0; }
-    header .who { font-size:12px; opacity:.9; }
-    .nav { display:flex; gap:6px; flex-wrap:wrap; align-items:center; }
+    .nav { display:flex; gap:6px; flex-wrap:wrap; }
     .nav button { border:0; border-radius:8px; padding:7px 11px; font-size:13px; font-weight:700; cursor:pointer; background:rgba(255,255,255,.16); color:#fff; }
     .nav button.active { background:#fff; color:var(--navy); }
     .nav button.logout { background:rgba(15,23,42,.35); }
-    .wrap { max-width:1160px; margin:0 auto; padding:14px; padding-bottom:env(safe-area-inset-bottom,20px); }
+    .wrap { max-width:1160px; margin:0 auto; padding:14px; }
+    .auth-wrap { min-height:85vh; display:flex; align-items:center; justify-content:center; padding:14px; }
     .narrow { max-width:520px; margin:0 auto; }
-    .card { background:#fff; border-radius:14px; padding:16px; margin-bottom:12px; box-shadow:0 2px 10px rgba(15,23,42,.07); }
-    h2 { font-size:19px; margin:0 0 4px; }
-    p.sub { margin:0 0 12px; color:var(--muted); font-size:13px; }
-    label { display:block; font-size:12px; font-weight:700; margin:8px 0 4px; color:#334155; }
-    input, select { width:100%; padding:10px 11px; border:1px solid #cbd5e1; border-radius:9px; font-size:14px; background:#fff; }
-    .btn { border:0; border-radius:9px; padding:10px 14px; font-size:14px; font-weight:700; cursor:pointer; background:var(--teal); color:#fff; }
+    .card { background:#fff; border-radius:14px; padding:18px; margin-bottom:12px; box-shadow:0 2px 10px rgba(15,23,42,.08); }
+    .login-card { width:100%; max-width:380px; padding:24px; }
+    h2 { font-size:20px; margin:0 0 6px; }
+    p.sub { margin:0 0 14px; color:var(--muted); font-size:13px; }
+    label { display:block; font-size:12px; font-weight:700; margin:10px 0 4px; color:#334155; }
+    input, select { width:100%; padding:11px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:15px; background:#fff; }
+    .btn { border:0; border-radius:10px; padding:11px 15px; font-size:14px; font-weight:700; cursor:pointer; background:var(--teal); color:#fff; }
     .btn.navy { background:var(--navy2); }
     .btn.ghost { background:#e2e8f0; color:var(--ink); }
     .btn.sm { padding:6px 10px; font-size:12px; }
-    .btn.block { width:100%; margin-top:12px; }
+    .btn.block { width:100%; margin-top:16px; }
     .row { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
     .field { flex:1 1 150px; min-width:130px; }
-    .chips { display:flex; flex-wrap:wrap; gap:6px; font-size:12px; }
-    .chip { background:#e2e8f0; color:#334155; border-radius:999px; padding:4px 10px; font-weight:600; }
     .viewer { position:relative; background:#020617; border-radius:14px; overflow:hidden; aspect-ratio:1/1; margin-top:10px; }
     video { width:100%; height:100%; object-fit:cover; display:block; }
     .frame { position:absolute; inset:18%; border:3px solid rgba(255,255,255,.88); border-radius:16px; pointer-events:none; box-shadow:0 0 0 999px rgba(2,6,23,.35); }
-    .idle { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#cbd5e1; font-size:14px; text-align:center; padding:20px; }
+    .idle { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#cbd5e1; font-size:14px; }
     #result { border-radius:12px; padding:14px; margin-top:12px; display:none; }
     #result.ok { background:#dcfce7; color:#14532d; display:block; }
     #result.already { background:#fef3c7; color:#78350f; display:block; }
@@ -58,11 +57,10 @@
     ul#history { list-style:none; padding:0; margin:8px 0 0; font-size:13px; }
     ul#history li { display:flex; justify-content:space-between; gap:8px; padding:7px 0; border-bottom:1px solid var(--line); }
     .modal-bg { position:fixed; inset:0; background:rgba(15,23,42,.55); display:flex; align-items:center; justify-content:center; padding:14px; z-index:50; }
-    .modal { background:#fff; border-radius:14px; width:100%; max-width:560px; max-height:86vh; overflow:auto; padding:18px; box-shadow:0 12px 32px rgba(15,23,42,.25); }
-    .detail-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:8px; margin:10px 0; }
+    .modal { background:#fff; border-radius:14px; width:100%; max-width:560px; max-height:86vh; overflow:auto; padding:18px; }
+    .detail-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin:10px 0; }
     .kv { background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:9px 11px; }
     .kv small { display:block; color:var(--muted); font-size:11px; }
-    .kv b { font-size:14px; }
     [hidden] { display:none !important; }
   </style>
 </head>
@@ -70,47 +68,41 @@
 
 <header id="topBar" hidden>
   <div>
-    <h1>360 School Hub</h1>
-    <div class="who" id="whoLine"></div>
+    <h1>School Hub</h1>
+    <div id="whoLine" style="font-size:12px;opacity:.9"></div>
   </div>
-  <nav class="nav" aria-label="Sections">
+  <nav class="nav">
     <button type="button" data-view="scan" class="active">QR Scanner</button>
     <button type="button" data-view="attendance">Attendance</button>
     <button type="button" data-view="fees">Fees</button>
     <button type="button" data-view="parents">Parents</button>
     <button type="button" data-view="staff">Salary / Staff</button>
-    <button type="button" id="logoutAll" class="logout">Logout</button>
+    <button type="button" id="logoutBtn" class="logout">Logout</button>
   </nav>
 </header>
 
-<main class="wrap">
-  <!-- 1. LOGIN SCREEN -->
-  <section id="loginView" class="narrow">
-    <div class="card">
-      <h2>School Login</h2>
-      <p class="sub">Sign in first to open the QR Scanner. Admin sections require PIN verification.</p>
-      <form id="loginForm" autocomplete="off" novalidate>
-        <label for="schoolId">School ID</label>
-        <input id="schoolId" type="text" value="SCH-DEMO-01" autocapitalize="characters" required />
-        <label for="loginPin">PIN</label>
-        <input id="loginPin" type="password" inputmode="numeric" autocomplete="off" placeholder="Enter PIN" required />
-        <label for="className">Class</label>
-        <input id="className" type="text" placeholder="e.g. Nursery - A" required />
-        <label for="teacherName">Teacher Name</label>
-        <input id="teacherName" type="text" placeholder="e.g. Ms. Ayesha" required />
-        <label for="location">Scan Location</label>
-        <input id="location" type="text" placeholder="e.g. Main Gate" required />
-        <button class="btn block" type="submit" id="loginBtn">Login &amp; Open QR Scanner</button>
-        <div class="msg err" id="loginErr" role="alert"></div>
-      </form>
-    </div>
-  </section>
+<!-- SIMPLE LOGIN (ID + 4-digit PIN only) -->
+<div class="auth-wrap" id="loginView">
+  <div class="card login-card">
+    <h2>School Login</h2>
+    <p class="sub">Enter School ID and 4-digit PIN.</p>
+    <form id="loginForm" autocomplete="off" novalidate>
+      <label for="schoolId">School ID</label>
+      <input id="schoolId" type="text" value="SCH-DEMO-01" autocapitalize="characters" required />
+      <label for="pinInput">4-Digit PIN</label>
+      <input id="pinInput" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" autocomplete="off" placeholder="••••" required />
+      <button class="btn block" type="submit" id="loginBtn">Login</button>
+      <div class="msg err" id="loginErr" role="alert"></div>
+    </form>
+  </div>
+</div>
 
-  <!-- 2. QR SCANNER ONLY -->
+<main class="wrap" id="mainWrap" hidden>
+  <!-- NEXT OPTION: QR SCANNER -->
   <section id="view-scan" class="narrow" hidden>
     <div class="card">
       <div class="row" style="justify-content:space-between;align-items:center">
-        <div class="chips" id="scanChips"></div>
+        <strong>QR Scanner</strong>
         <button class="btn ghost sm" id="camBtn" type="button">Start Camera</button>
       </div>
       <div class="viewer">
@@ -122,30 +114,13 @@
         <div class="big" id="resTitle"></div>
         <div class="small" id="resDetail"></div>
         <div style="margin-top:10px" id="resActions" hidden>
-          <button class="btn navy sm" id="openStudentDetail" type="button">View Details</button>
+          <button class="btn navy sm" id="openDetail" type="button">View Details</button>
         </div>
       </div>
     </div>
     <div class="card">
       <strong>Recent Scans</strong>
       <ul id="history"><li><span style="color:#64748b">No scans yet</span></li></ul>
-    </div>
-  </section>
-
-  <!-- 3. ADMIN PIN GATE (shown when opening protected tabs) -->
-  <section id="adminGate" class="narrow" hidden>
-    <div class="card">
-      <h2>Admin PIN Verification</h2>
-      <p class="sub" id="adminGateSub">Enter the Admin PIN to open this section.</p>
-      <form id="adminGateForm" autocomplete="off">
-        <label for="adminPinInput">Admin PIN</label>
-        <input id="adminPinInput" type="password" inputmode="numeric" autocomplete="off" required />
-        <div class="row" style="margin-top:12px">
-          <button class="btn navy" type="submit">Unlock Section</button>
-          <button class="btn ghost" type="button" id="backToScan">Back to QR Scanner</button>
-        </div>
-        <div class="msg err" id="adminGateErr"></div>
-      </form>
     </div>
   </section>
 
@@ -232,7 +207,6 @@
   </section>
 </main>
 
-<!-- STUDENT DETAIL MODAL -->
 <div class="modal-bg" id="detailModal" hidden>
   <div class="modal">
     <div class="row" style="justify-content:space-between;align-items:center">
@@ -250,19 +224,15 @@
   'use strict';
   var SUBMIT_API = 'https://primary-production-34a63.up.railway.app/webhook/school-submit';
   var ADMIN_API  = 'https://primary-production-34a63.up.railway.app/webhook/school-admin';
-  var SESSION_KEY = 'school_hub_session_v1';
+  var SESSION_KEY = 'school_simple_hub_v1';
   var COOLDOWN_MS = 8000;
   var ID_RE = /^[A-Za-z0-9_-]{2,40}$/;
-  var SCHOOL_RE = /^[A-Za-z0-9-]{3,30}$/;
 
   var $ = function (id) { return document.getElementById(id); };
-  var session = null, adminPin = '', pendingView = 'attendance';
+  var auth = null; // { school_id, pin }
   var cache = { attendance: null, fees: null, parents: null, staff: null };
-  var stream = null, rafId = 0, lastTick = 0, busy = false, lastSeen = {}, history = [], lastScannedId = '';
+  var stream = null, rafId = 0, lastTick = 0, busy = false, lastSeen = {}, lastScannedId = '';
 
-  function clean(v, max) {
-    return String(v == null ? '' : v).replace(/[\u0000-\u001f\u007f<>]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max || 60);
-  }
   function num(v) { var n = parseFloat(String(v == null ? '' : v).replace(/,/g, '')); return isFinite(n) ? n : 0; }
   function money(n) { return Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: 0 }); }
   function norm(s) { return String(s == null ? '' : s).toLowerCase(); }
@@ -279,132 +249,77 @@
     var b = document.createElement('b'); b.textContent = value; d.appendChild(b); d.appendChild(document.createTextNode(title)); parent.appendChild(d);
   }
 
-  function parseQr(raw, schoolId) {
-    var text = String(raw == null ? '' : raw).trim();
-    if (!text) return { ok: false, error: 'Empty QR code' };
-    var id = text, school = '';
-    try {
-      if (text.charAt(0) === '{') { var o = JSON.parse(text); id = String(o.student_id || ''); school = String(o.school_id || ''); }
-      else if (/^https?:\/\//i.test(text)) { var u = new URL(text); id = u.searchParams.get('student_id') || ''; school = u.searchParams.get('school_id') || ''; }
-      else if (text.indexOf('|') > 0) { var parts = text.split('|'); school = parts[0].trim(); id = parts.slice(1).join('|').trim(); }
-    } catch (e) { return { ok: false, error: 'Not a student QR code' }; }
-    id = id.trim();
-    if (!ID_RE.test(id)) return { ok: false, error: 'Not a student QR code' };
-    if (school && school.toLowerCase() !== String(schoolId).toLowerCase()) return { ok: false, error: 'QR belongs to another school' };
-    return { ok: true, student_id: id };
-  }
-
-  function buildSubmitUrl(s, studentId) {
-    var q = new URLSearchParams();
-    q.set('school_id', s.school_id); q.set('student_id', studentId); q.set('class_name', s.class_name);
-    q.set('teacher', s.teacher); q.set('pin', s.pin); q.set('location', s.location);
-    return SUBMIT_API + '?' + q.toString();
-  }
-
-  function adminApi(module, action, data, pinOverride) {
-    var pin = pinOverride || adminPin;
+  function adminApi(module, action, data) {
     return fetch(ADMIN_API, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
-      body: JSON.stringify({ school_id: session.school_id, admin_pin: pin, module: module, action: action, data: data || {} })
+      body: JSON.stringify({ school_id: auth.school_id, admin_pin: auth.pin, module: module, action: action, data: data || {} })
     }).then(function (res) {
       return res.text().then(function (t) {
         var j = null; try { j = JSON.parse(t); } catch (e) {}
-        if (res.status === 403 && action !== 'login') { adminPin = ''; throw new Error('PIN expired or invalid.'); }
+        if (res.status === 403 && action !== 'login') { logout('PIN expired or invalid.'); throw new Error('denied'); }
         if (!res.ok || !j || j.status !== 'ok') throw new Error((j && j.message) || ('Server error (' + res.status + ')'));
         return j;
       });
     });
   }
 
-  function hideAllViews() {
-    ['loginView', 'view-scan', 'adminGate', 'view-attendance', 'view-fees', 'view-parents', 'view-staff'].forEach(function (id) { $(id).hidden = true; });
-  }
-
-  function showView(name) {
-    if (!session) { $('topBar').hidden = true; hideAllViews(); $('loginView').hidden = false; return; }
+  function showApp(view) {
+    $('loginView').hidden = true;
     $('topBar').hidden = false;
-    document.querySelectorAll('.nav button[data-view]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-view') === name); });
-    if (name !== 'scan') stopCamera();
-
-    if (name === 'scan') {
-      hideAllViews(); $('view-scan').hidden = false;
-      history.replaceState(null, '', '#scan');
-      return;
-    }
-
-    if (!adminPin) {
-      pendingView = name;
-      hideAllViews(); $('adminGate').hidden = false;
-      $('adminGateSub').textContent = 'Enter Admin PIN to open ' + name.toUpperCase() + '.';
-      $('adminPinInput').value = session.pin || '';
-      $('adminGateErr').textContent = '';
-      return;
-    }
-
-    hideAllViews(); $('view-' + name).hidden = false;
-    history.replaceState(null, '', '#' + name);
-    loaders[name]();
+    $('mainWrap').hidden = false;
+    $('whoLine').textContent = auth.school_id;
+    selectView(view || 'scan');
   }
 
-  function checkTeacherLogin(s) {
-    return fetch(buildSubmitUrl(s, '__login_check__'), { method: 'GET', cache: 'no-store' }).then(function (res) {
-      if (res.status === 404) return { ok: true };
-      if (res.status === 403) return { ok: false, message: 'Wrong School ID or PIN.' };
-      return { ok: false, message: 'Server returned ' + res.status + '.' };
-    });
+  function logout(errText) {
+    stopCamera(); auth = null; cache = { attendance: null, fees: null, parents: null, staff: null };
+    try { sessionStorage.removeItem(SESSION_KEY); } catch (e) {}
+    $('topBar').hidden = true; $('mainWrap').hidden = true; $('loginView').hidden = false;
+    $('pinInput').value = ''; $('loginErr').textContent = errText || '';
   }
 
   $('loginForm').addEventListener('submit', function (e) {
     e.preventDefault();
-    var s = {
-      school_id: clean($('schoolId').value, 30).toUpperCase(),
-      pin: String($('loginPin').value || '').trim(),
-      class_name: clean($('className').value, 40),
-      teacher: clean($('teacherName').value, 40),
-      location: clean($('location').value, 40)
-    };
-    if (!SCHOOL_RE.test(s.school_id) || !/^\d{4,12}$/.test(s.pin) || !s.class_name || !s.teacher || !s.location) {
-      $('loginErr').textContent = 'Fill all fields with a valid School ID and PIN.'; return;
+    var school = String($('schoolId').value || '').trim().toUpperCase();
+    var pin = String($('pinInput').value || '').trim();
+    if (!/^[A-Z0-9-]{3,30}$/.test(school) || !/^\d{4}$/.test(pin)) {
+      $('loginErr').textContent = 'Enter School ID and a 4-digit PIN.'; return;
     }
     $('loginErr').textContent = ''; $('loginBtn').disabled = true; $('loginBtn').textContent = 'Checking…';
-    checkTeacherLogin(s).then(function (r) {
-      if (!r.ok) { $('loginErr').textContent = r.message; return; }
-      session = s;
-      try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(s)); } catch (x) {}
-      $('whoLine').textContent = s.school_id + ' • ' + s.teacher;
-      renderChips();
-      showView('scan');
+    auth = { school_id: school, pin: pin };
+    adminApi('auth', 'login').then(function () {
+      try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(auth)); } catch (x) {}
+      showApp('scan');
       startCamera();
-    }).catch(function () { $('loginErr').textContent = 'Cannot reach server.'; })
-      .then(function () { $('loginBtn').disabled = false; $('loginBtn').textContent = 'Login & Open QR Scanner'; });
+    }).catch(function (err) {
+      auth = null;
+      $('loginErr').textContent = err.message === 'denied' ? 'Wrong School ID or PIN.' : err.message;
+    }).then(function () { $('loginBtn').disabled = false; $('loginBtn').textContent = 'Login'; });
   });
 
-  $('adminGateForm').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var pin = String($('adminPinInput').value || '').trim();
-    if (!/^\d{4,12}$/.test(pin)) { $('adminGateErr').textContent = 'Enter numeric Admin PIN.'; return; }
-    $('adminGateErr').textContent = '';
-    adminApi('auth', 'login', {}, pin).then(function () {
-      adminPin = pin;
-      showView(pendingView);
-    }).catch(function (err) { $('adminGateErr').textContent = err.message || 'Invalid PIN.'; });
-  });
-  $('backToScan').addEventListener('click', function () { showView('scan'); });
+  $('logoutBtn').addEventListener('click', function () { logout(''); });
 
-  document.querySelectorAll('.nav button[data-view]').forEach(function (b) {
-    b.addEventListener('click', function () { showView(b.getAttribute('data-view')); });
-  });
-  $('logoutAll').addEventListener('click', function () {
-    stopCamera(); session = null; adminPin = ''; cache = { attendance: null, fees: null, parents: null, staff: null };
-    try { sessionStorage.removeItem(SESSION_KEY); } catch (x) {}
-    showView('login');
-  });
+  function selectView(name) {
+    ['scan', 'attendance', 'fees', 'parents', 'staff'].forEach(function (v) { $('view-' + v).hidden = v !== name; });
+    document.querySelectorAll('.nav button[data-view]').forEach(function (b) { b.classList.toggle('active', b.getAttribute('data-view') === name); });
+    if (name !== 'scan') stopCamera();
+    if (name !== 'scan' && cache[name] === null) loaders[name]();
+  }
+  document.querySelectorAll('.nav button[data-view]').forEach(function (b) { b.addEventListener('click', function () { selectView(b.getAttribute('data-view')); }); });
 
-  function renderChips() {
-    var el = clear($('scanChips'));
-    [session.school_id, session.class_name, session.teacher, session.location].forEach(function (t) {
-      var c = document.createElement('span'); c.className = 'chip'; c.textContent = t; el.appendChild(c);
-    });
+  function parseQr(raw, schoolId) {
+    var text = String(raw == null ? '' : raw).trim();
+    if (!text) return { ok: false, error: 'Empty QR' };
+    var id = text, school = '';
+    try {
+      if (text.charAt(0) === '{') { var o = JSON.parse(text); id = String(o.student_id || ''); school = String(o.school_id || ''); }
+      else if (/^https?:\/\//i.test(text)) { var u = new URL(text); id = u.searchParams.get('student_id') || ''; school = u.searchParams.get('school_id') || ''; }
+      else if (text.indexOf('|') > 0) { var p = text.split('|'); school = p[0].trim(); id = p.slice(1).join('|').trim(); }
+    } catch (e) { return { ok: false, error: 'Invalid QR' }; }
+    id = id.trim();
+    if (!ID_RE.test(id)) return { ok: false, error: 'Invalid QR' };
+    if (school && school.toLowerCase() !== String(schoolId).toLowerCase()) return { ok: false, error: 'Other school QR' };
+    return { ok: true, student_id: id };
   }
 
   function startCamera() {
@@ -435,82 +350,59 @@
     if (code && code.data) onCode(code.data);
   }
 
-  function setResult(kind, title, detail, studentId) {
-    var el = $('result'); el.className = kind;
-    $('resTitle').textContent = title; $('resDetail').textContent = detail || '';
-    lastScannedId = studentId || '';
-    $('resActions').hidden = !lastScannedId;
+  function setResult(kind, title, detail, sid) {
+    var el = $('result'); el.className = kind; $('resTitle').textContent = title; $('resDetail').textContent = detail || '';
+    lastScannedId = sid || ''; $('resActions').hidden = !lastScannedId;
   }
-
   function pushHistory(text) {
-    var ul = $('history');
-    if (ul.firstChild && ul.firstChild.querySelector && ul.firstChild.querySelector('span')) clear(ul);
+    var ul = $('history'); if (ul.firstChild && ul.firstChild.querySelector && ul.firstChild.querySelector('span')) clear(ul);
     var li = document.createElement('li');
     li.innerHTML = '<span>' + text + '</span><span>' + new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) + '</span>';
     ul.insertBefore(li, ul.firstChild);
   }
 
   function onCode(raw) {
-    var p = parseQr(raw, session.school_id), now = Date.now(), key = p.ok ? p.student_id : 'x:' + raw;
+    var p = parseQr(raw, auth.school_id), now = Date.now(), key = p.ok ? p.student_id : 'x:' + raw;
     if (lastSeen[key] && now - lastSeen[key] < COOLDOWN_MS) return; lastSeen[key] = now;
     if (!p.ok) { setResult('bad', p.error, '', ''); return; }
     busy = true; setResult('already', 'Checking…', p.student_id, '');
-    fetch(buildSubmitUrl(session, p.student_id), { method: 'GET', cache: 'no-store' }).then(function (res) {
+    var q = new URLSearchParams({ school_id: auth.school_id, student_id: p.student_id, class_name: 'Gate', teacher: 'Scanner', pin: auth.pin, location: 'Main Gate' });
+    fetch(SUBMIT_API + '?' + q.toString(), { method: 'GET', cache: 'no-store' }).then(function (res) {
       return res.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (e) {} return { status: res.status, body: j }; });
     }).then(function (r) {
       var b = r.body || {};
-      if (r.status === 404) { setResult('bad', 'Unknown student', 'QR not registered.', ''); pushHistory(p.student_id + ' — Unknown'); return; }
+      if (r.status === 404) { setResult('bad', 'Unknown student', '', ''); pushHistory(p.student_id + ' — Unknown'); return; }
       if (r.status === 403) { setResult('bad', 'Not allowed', b.message || 'Check PIN.', ''); return; }
       if (r.status >= 200 && r.status < 300 && b.status === 'ok') {
         var title = (b.name || b.student_id) + (b.already_marked ? ' — already marked today' : ' — ' + (b.attendance || 'Present'));
         setResult(b.already_marked ? 'already' : 'ok', title, [b.class, b.section, b.time].filter(Boolean).join(' • '), b.student_id || p.student_id);
         pushHistory(title);
-      } else { setResult('bad', 'No confirmation', 'Try again.', ''); }
-    }).catch(function () { delete lastSeen[key]; setResult('bad', 'No connection', 'Scan not saved.', ''); })
+      } else { setResult('bad', 'No confirmation', '', ''); }
+    }).catch(function () { delete lastSeen[key]; setResult('bad', 'No connection', '', ''); })
       .then(function () { busy = false; });
   }
 
-  $('openStudentDetail').addEventListener('click', function () {
+  $('openDetail').addEventListener('click', function () {
     if (!lastScannedId) return;
-    $('detailModal').hidden = false;
-    $('detailTitle').textContent = 'Student: ' + lastScannedId;
-    $('detailBody').className = 'msg'; $('detailBody').textContent = 'Loading details…';
-    var pinPromise = adminPin ? Promise.resolve(adminPin) : new Promise(function (resolve, reject) {
-      var pin = prompt('Enter Admin PIN to view full student details:');
-      if (!pin) return reject(new Error('PIN required'));
-      adminApi('auth', 'login', {}, pin).then(function () { adminPin = pin; resolve(pin); }, reject);
-    });
-    pinPromise.then(function () {
-      return Promise.all([
-        cache.parents ? Promise.resolve({ rows: cache.parents }) : adminApi('parents', 'list'),
-        cache.attendance ? Promise.resolve({ rows: cache.attendance }) : adminApi('attendance', 'list'),
-        cache.fees ? Promise.resolve({ rows: cache.fees }) : adminApi('fees', 'list')
-      ]);
-    }).then(function (all) {
-      cache.parents = all[0].rows || cache.parents || [];
-      cache.attendance = all[1].rows || cache.attendance || [];
-      cache.fees = all[2].rows || cache.fees || [];
+    $('detailModal').hidden = false; $('detailTitle').textContent = 'Student: ' + lastScannedId;
+    $('detailBody').className = 'msg'; $('detailBody').textContent = 'Loading…';
+    Promise.all([
+      cache.parents ? Promise.resolve({ rows: cache.parents }) : adminApi('parents', 'list'),
+      cache.attendance ? Promise.resolve({ rows: cache.attendance }) : adminApi('attendance', 'list'),
+      cache.fees ? Promise.resolve({ rows: cache.fees }) : adminApi('fees', 'list')
+    ]).then(function (all) {
+      cache.parents = all[0].rows || []; cache.attendance = all[1].rows || []; cache.fees = all[2].rows || [];
       var idLow = norm(lastScannedId);
       var st = cache.parents.filter(function (r) { return norm(r.student_id) === idLow; })[0] || {};
-      var att = cache.attendance.filter(function (r) { return norm(r.student_id) === idLow; }).slice(-5).reverse();
-      var fees = cache.fees.filter(function (r) { return norm(r.student_id) === idLow; }).slice(-5).reverse();
       var due = 0, paid = 0;
       cache.fees.filter(function (r) { return norm(r.student_id) === idLow; }).forEach(function (r) { due += num(r.amount_due); paid += num(r.amount_paid); });
-
-      var html = '<div class="detail-grid">' +
+      $('detailBody').className = '';
+      $('detailBody').innerHTML = '<div class="detail-grid">' +
         '<div class="kv"><small>Name</small><b>' + (st.name || lastScannedId) + '</b></div>' +
-        '<div class="kv"><small>Class / Section</small><b>' + ([st.class, st.section].filter(Boolean).join(' - ') || '-') + '</b></div>' +
-        '<div class="kv"><small>Parent WhatsApp</small><b>' + (st.parent_whatsapp || '-') + '</b></div>' +
-        '<div class="kv"><small>Fee Balance</small><b>' + money(due - paid) + '</b></div>' +
-        '</div>' +
-        '<strong>Recent Attendance</strong><div class="tw"><table><thead><tr><th>Date</th><th>Time</th><th>Status</th></tr></thead><tbody>' +
-        (att.map(function (r) { return '<tr><td>' + (r.date || '') + '</td><td>' + (r.time || '') + '</td><td>' + (r.status || '') + '</td></tr>'; }).join('') || '<tr><td colspan="3">No records</td></tr>') +
-        '</tbody></table></div>' +
-        '<strong style="display:block;margin-top:10px">Recent Fees</strong><div class="tw"><table><thead><tr><th>Month</th><th>Due</th><th>Paid</th></tr></thead><tbody>' +
-        (fees.map(function (r) { return '<tr><td>' + (r.month || '') + '</td><td>' + money(num(r.amount_due)) + '</td><td>' + money(num(r.amount_paid)) + '</td></tr>'; }).join('') || '<tr><td colspan="3">No records</td></tr>') +
-        '</tbody></table></div>';
-      $('detailBody').className = ''; $('detailBody').innerHTML = html;
-    }).catch(function (err) { $('detailBody').className = 'msg err'; $('detailBody').textContent = err.message || 'Unable to load details.'; });
+        '<div class="kv"><small>Class</small><b>' + ([st.class, st.section].filter(Boolean).join(' - ') || '-') + '</b></div>' +
+        '<div class="kv"><small>WhatsApp</small><b>' + (st.parent_whatsapp || '-') + '</b></div>' +
+        '<div class="kv"><small>Fee Balance</small><b>' + money(due - paid) + '</b></div></div>';
+    }).catch(function (e) { $('detailBody').className = 'msg err'; $('detailBody').textContent = e.message; });
   });
   $('closeDetail').addEventListener('click', function () { $('detailModal').hidden = true; });
 
@@ -534,7 +426,6 @@
     });
     t.appendChild(tb); el.appendChild(t);
   }
-
   function downloadCsv(name, headers, rows) {
     var q = function (v) { var s = String(v == null ? '' : v); if (/^[=+\-@]/.test(s)) s = "'" + s; return '"' + s.replace(/"/g, '""') + '"'; };
     var csv = [headers.map(q).join(',')].concat(rows.map(function (r) { return r.map(q).join(','); })).join('\r\n');
@@ -546,25 +437,20 @@
   function aRender() {
     var d = $('aAll').checked ? '' : isoToDmy($('aDate').value), c = $('aClass').value, s = $('aStatus').value;
     var rows = (cache.attendance || []).filter(function (r) { return (!d || String(r.date) === d) && (!c || String(r.class) === c) && (!s || String(r.status) === s); });
-    var st = clear($('aStats')); stat(st, 'Records', rows.length);
-    renderTable($('aTable'), A_COLS, rows);
+    stat(clear($('aStats')), 'Records', rows.length); renderTable($('aTable'), A_COLS, rows);
   }
   function aLoad() {
     msg('aMsg', 'Loading…');
     return adminApi('attendance', 'list').then(function (j) {
-      cache.attendance = j.rows || [];
-      var cls = {}; cache.attendance.forEach(function (r) { if (r.class) cls[r.class] = 1; });
+      cache.attendance = j.rows || []; var cls = {}; cache.attendance.forEach(function (r) { if (r.class) cls[r.class] = 1; });
       var sel = $('aClass'), cur = sel.value; clear(sel); sel.appendChild(new Option('All', ''));
       Object.keys(cls).sort().forEach(function (k) { sel.appendChild(new Option(k, k)); }); sel.value = cur;
       msg('aMsg', ''); aRender();
-    }).catch(function (e) { msg('aMsg', e.message, 'err'); });
+    }).catch(function (e) { if (e.message !== 'denied') msg('aMsg', e.message, 'err'); });
   }
   $('aRefresh').addEventListener('click', aLoad);
   ['aDate', 'aAll', 'aClass', 'aStatus'].forEach(function (id) { $(id).addEventListener('change', aRender); });
-  $('aCsv').addEventListener('click', function () {
-    var rows = cache.attendance || [];
-    downloadCsv('attendance.csv', A_COLS.map(function (c) { return c.label; }), rows.map(function (r) { return A_COLS.map(function (c) { return r[c.key]; }); }));
-  });
+  $('aCsv').addEventListener('click', function () { var rows = cache.attendance || []; downloadCsv('attendance.csv', A_COLS.map(function (c) { return c.label; }), rows.map(function (r) { return A_COLS.map(function (c) { return r[c.key]; }); })); });
 
   var F_COLS = [{ key: 'date', label: 'Date' }, { key: 'student_id', label: 'ID' }, { key: 'student_name', label: 'Student' }, { key: 'month', label: 'Month' }, { key: 'amount_due', label: 'Due', num: true }, { key: 'amount_paid', label: 'Paid', num: true }, { key: 'method', label: 'Method' }, { key: 'note', label: 'Note' }];
   function fRender() {
@@ -574,19 +460,14 @@
     var st = clear($('fStats')); stat(st, 'Due', money(due)); stat(st, 'Paid', money(paid)); stat(st, 'Balance', money(due - paid));
     renderTable($('fTable'), F_COLS, rows);
   }
-  function fLoad() {
-    return adminApi('fees', 'list').then(function (j) { cache.fees = j.rows || []; fRender(); }).catch(function (e) { msg('fMsg', e.message, 'err'); });
-  }
+  function fLoad() { return adminApi('fees', 'list').then(function (j) { cache.fees = j.rows || []; fRender(); }).catch(function (e) { if (e.message !== 'denied') msg('fMsg', e.message, 'err'); }); }
   $('fSearch').addEventListener('input', fRender);
-  $('fCsv').addEventListener('click', function () {
-    var rows = cache.fees || [];
-    downloadCsv('fees.csv', F_COLS.map(function (c) { return c.label; }), rows.map(function (r) { return F_COLS.map(function (c) { return r[c.key]; }); }));
-  });
+  $('fCsv').addEventListener('click', function () { var rows = cache.fees || []; downloadCsv('fees.csv', F_COLS.map(function (c) { return c.label; }), rows.map(function (r) { return F_COLS.map(function (c) { return r[c.key]; }); })); });
   $('fForm').addEventListener('submit', function (e) {
     e.preventDefault();
     var data = { date: isoToDmy($('fDate').value), student_id: $('fSid').value.trim(), student_name: $('fName').value.trim(), month: $('fMonth').value.trim(), amount_due: num($('fDue').value), amount_paid: num($('fPaid').value), method: $('fMethod').value, note: $('fNote').value.trim() };
     msg('fMsg', 'Saving…');
-    adminApi('fees', 'add', data).then(function () { msg('fMsg', 'Saved.', 'ok'); ['fSid', 'fName', 'fDue', 'fPaid', 'fNote'].forEach(function (id) { $(id).value = ''; }); return fLoad(); }).catch(function (e) { msg('fMsg', e.message, 'err'); });
+    adminApi('fees', 'add', data).then(function () { msg('fMsg', 'Saved.', 'ok'); ['fSid', 'fName', 'fDue', 'fPaid', 'fNote'].forEach(function (id) { $(id).value = ''; }); return fLoad(); }).catch(function (e) { if (e.message !== 'denied') msg('fMsg', e.message, 'err'); });
   });
 
   function pRender() {
@@ -597,62 +478,45 @@
         var d = String(r.parent_whatsapp || '').replace(/\D/g, ''); if (d.charAt(0) === '0') d = '92' + d.slice(1);
         if (d.length < 11) return ''; var a = document.createElement('a'); a.href = 'https://wa.me/' + d; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'WhatsApp'; return a;
       }}];
-    stat(clear($('pStats')), 'Students', rows.length);
-    renderTable($('pTable'), cols, rows);
+    stat(clear($('pStats')), 'Students', rows.length); renderTable($('pTable'), cols, rows);
   }
   function pLoad() {
     msg('pMsg', 'Loading…');
     return adminApi('parents', 'list').then(function (j) {
       cache.parents = j.rows || []; msg('pMsg', ''); pRender();
       var dl = clear($('studentIds')); cache.parents.forEach(function (r) { if (r.student_id) { var o = document.createElement('option'); o.value = r.student_id; o.label = r.name || ''; dl.appendChild(o); } });
-    }).catch(function (e) { msg('pMsg', e.message, 'err'); });
+    }).catch(function (e) { if (e.message !== 'denied') msg('pMsg', e.message, 'err'); });
   }
   $('pRefresh').addEventListener('click', pLoad);
   $('pSearch').addEventListener('input', pRender);
-  $('pCsv').addEventListener('click', function () {
-    var rows = cache.parents || [];
-    downloadCsv('parents.csv', ['ID', 'Name', 'Class', 'Section', 'WhatsApp'], rows.map(function (r) { return [r.student_id, r.name, r.class, r.section, r.parent_whatsapp]; }));
-  });
+  $('pCsv').addEventListener('click', function () { var rows = cache.parents || []; downloadCsv('parents.csv', ['ID', 'Name', 'Class', 'Section', 'WhatsApp'], rows.map(function (r) { return [r.student_id, r.name, r.class, r.section, r.parent_whatsapp]; })); });
 
   var S_COLS = [{ key: 'date', label: 'Date' }, { key: 'staff_id', label: 'ID' }, { key: 'staff_name', label: 'Name' }, { key: 'role', label: 'Role' }, { key: 'month', label: 'Month' }, { key: 'type', label: 'Type' }, { key: 'amount', label: 'Amount', num: true }, { key: 'note', label: 'Note' }];
   function sRender() {
     var q = norm($('sSearch').value).trim();
     var rows = (cache.staff || []).slice().reverse().filter(function (r) { return !q || norm(r.staff_id).indexOf(q) !== -1 || norm(r.staff_name).indexOf(q) !== -1 || norm(r.month).indexOf(q) !== -1; });
     var t = { Salary: 0, Advance: 0, Bonus: 0, Deduction: 0 }; rows.forEach(function (r) { if (t[r.type] !== undefined) t[r.type] += num(r.amount); });
-    var st = clear($('sStats')); stat(st, 'Net Out', money(t.Salary + t.Advance + t.Bonus - t.Deduction));
-    renderTable($('sTable'), S_COLS, rows);
+    stat(clear($('sStats')), 'Net Out', money(t.Salary + t.Advance + t.Bonus - t.Deduction)); renderTable($('sTable'), S_COLS, rows);
   }
-  function sLoad() {
-    msg('sMsg', 'Loading…');
-    return adminApi('staff', 'list').then(function (j) { cache.staff = j.rows || []; msg('sMsg', ''); sRender(); }).catch(function (e) { msg('sMsg', e.message, 'err'); });
-  }
+  function sLoad() { msg('sMsg', 'Loading…'); return adminApi('staff', 'list').then(function (j) { cache.staff = j.rows || []; msg('sMsg', ''); sRender(); }).catch(function (e) { if (e.message !== 'denied') msg('sMsg', e.message, 'err'); }); }
   $('sSearch').addEventListener('input', sRender);
-  $('sCsv').addEventListener('click', function () {
-    var rows = cache.staff || [];
-    downloadCsv('staff-salary.csv', S_COLS.map(function (c) { return c.label; }), rows.map(function (r) { return S_COLS.map(function (c) { return r[c.key]; }); }));
-  });
+  $('sCsv').addEventListener('click', function () { var rows = cache.staff || []; downloadCsv('staff-salary.csv', S_COLS.map(function (c) { return c.label; }), rows.map(function (r) { return S_COLS.map(function (c) { return r[c.key]; }); })); });
   $('sForm').addEventListener('submit', function (e) {
     e.preventDefault();
     var data = { date: isoToDmy($('sDate').value), staff_id: $('sId').value.trim(), staff_name: $('sName').value.trim(), role: $('sRole').value.trim(), month: $('sMonth').value.trim(), type: $('sType').value, amount: num($('sAmount').value), note: $('sNote').value.trim() };
     msg('sMsg', 'Saving…');
-    adminApi('staff', 'add', data).then(function () { msg('sMsg', 'Saved.', 'ok'); ['sId', 'sName', 'sRole', 'sAmount', 'sNote'].forEach(function (id) { $(id).value = ''; }); return sLoad(); }).catch(function (e) { msg('sMsg', e.message, 'err'); });
+    adminApi('staff', 'add', data).then(function () { msg('sMsg', 'Saved.', 'ok'); ['sId', 'sName', 'sRole', 'sAmount', 'sNote'].forEach(function (id) { $(id).value = ''; }); return sLoad(); }).catch(function (e) { if (e.message !== 'denied') msg('sMsg', e.message, 'err'); });
   });
 
   var loaders = { attendance: aLoad, fees: function () { fLoad(); if (!cache.parents) pLoad(); }, parents: pLoad, staff: sLoad };
-
   var t = todayKarachi();
   ['aDate', 'fDate', 'sDate'].forEach(function (id) { $(id).value = t.iso; });
   $('fMonth').value = t.monthLabel; $('sMonth').value = t.monthLabel;
 
   try {
     var saved = JSON.parse(sessionStorage.getItem(SESSION_KEY));
-    if (saved && saved.school_id && saved.pin) {
-      session = saved; $('whoLine').textContent = saved.school_id + ' • ' + saved.teacher;
-      renderChips();
-      var hashView = (location.hash || '').replace('#', '');
-      showView(['scan', 'attendance', 'fees', 'parents', 'staff'].indexOf(hashView) !== -1 ? hashView : 'scan');
-    } else { showView('login'); }
-  } catch (e) { showView('login'); }
+    if (saved && saved.school_id && saved.pin) { auth = saved; showApp('scan'); }
+  } catch (e) {}
 })();
 </script>
 </body>
