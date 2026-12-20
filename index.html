@@ -81,7 +81,6 @@
   </nav>
 </header>
 
-<!-- SIMPLE LOGIN (ID + 4-digit PIN only) -->
 <div class="auth-wrap" id="loginView">
   <div class="card login-card">
     <h2>School Login</h2>
@@ -98,7 +97,6 @@
 </div>
 
 <main class="wrap" id="mainWrap" hidden>
-  <!-- NEXT OPTION: QR SCANNER -->
   <section id="view-scan" class="narrow" hidden>
     <div class="card">
       <div class="row" style="justify-content:space-between;align-items:center">
@@ -124,7 +122,6 @@
     </div>
   </section>
 
-  <!-- ATTENDANCE -->
   <section id="view-attendance" hidden>
     <div class="card">
       <div class="row">
@@ -140,7 +137,6 @@
     <div class="card"><div class="stats" id="aStats"></div><div class="tw" id="aTable"></div></div>
   </section>
 
-  <!-- FEES -->
   <section id="view-fees" hidden>
     <div class="card">
       <strong>Add Fee Entry</strong>
@@ -167,7 +163,6 @@
     </div>
   </section>
 
-  <!-- PARENTS -->
   <section id="view-parents" hidden>
     <div class="card">
       <div class="row">
@@ -180,7 +175,6 @@
     <div class="card"><div class="stats" id="pStats"></div><div class="tw" id="pTable"></div></div>
   </section>
 
-  <!-- SALARY / STAFF -->
   <section id="view-staff" hidden>
     <div class="card">
       <strong>Add Salary / Staff Entry</strong>
@@ -229,7 +223,7 @@
   var ID_RE = /^[A-Za-z0-9_-]{2,40}$/;
 
   var $ = function (id) { return document.getElementById(id); };
-  var auth = null; // { school_id, pin }
+  var auth = null;
   var cache = { attendance: null, fees: null, parents: null, staff: null };
   var stream = null, rafId = 0, lastTick = 0, busy = false, lastSeen = {}, lastScannedId = '';
 
@@ -249,6 +243,19 @@
     var b = document.createElement('b'); b.textContent = value; d.appendChild(b); d.appendChild(document.createTextNode(title)); parent.appendChild(d);
   }
 
+  function buildSubmitUrl(school, pin, studentId) {
+    var q = new URLSearchParams({ school_id: school, student_id: studentId, class_name: 'Gate', teacher: 'Scanner', pin: pin, location: 'Main Gate' });
+    return SUBMIT_API + '?' + q.toString();
+  }
+
+  function checkLogin(school, pin) {
+    return fetch(buildSubmitUrl(school, pin, '__login_check__'), { method: 'GET', cache: 'no-store' }).then(function (res) {
+      if (res.status === 404) return { ok: true };
+      if (res.status === 403) return { ok: false, message: 'Wrong School ID or PIN.' };
+      return { ok: false, message: 'Server returned ' + res.status + '.' };
+    });
+  }
+
   function adminApi(module, action, data) {
     return fetch(ADMIN_API, {
       method: 'POST', headers: { 'Content-Type': 'application/json' }, cache: 'no-store',
@@ -256,8 +263,7 @@
     }).then(function (res) {
       return res.text().then(function (t) {
         var j = null; try { j = JSON.parse(t); } catch (e) {}
-        if (res.status === 403 && action !== 'login') { logout('PIN expired or invalid.'); throw new Error('denied'); }
-        if (!res.ok || !j || j.status !== 'ok') throw new Error((j && j.message) || ('Server error (' + res.status + ')'));
+        if (!res.ok || !j || j.status !== 'ok') throw new Error((j && j.message) || 'Admin endpoint not active yet.');
         return j;
       });
     });
@@ -286,14 +292,14 @@
       $('loginErr').textContent = 'Enter School ID and a 4-digit PIN.'; return;
     }
     $('loginErr').textContent = ''; $('loginBtn').disabled = true; $('loginBtn').textContent = 'Checking…';
-    auth = { school_id: school, pin: pin };
-    adminApi('auth', 'login').then(function () {
+    checkLogin(school, pin).then(function (r) {
+      if (!r.ok) { $('loginErr').textContent = r.message; return; }
+      auth = { school_id: school, pin: pin };
       try { sessionStorage.setItem(SESSION_KEY, JSON.stringify(auth)); } catch (x) {}
       showApp('scan');
       startCamera();
-    }).catch(function (err) {
-      auth = null;
-      $('loginErr').textContent = err.message === 'denied' ? 'Wrong School ID or PIN.' : err.message;
+    }).catch(function () {
+      $('loginErr').textContent = 'Cannot reach school-submit server.';
     }).then(function () { $('loginBtn').disabled = false; $('loginBtn').textContent = 'Login'; });
   });
 
@@ -366,8 +372,7 @@
     if (lastSeen[key] && now - lastSeen[key] < COOLDOWN_MS) return; lastSeen[key] = now;
     if (!p.ok) { setResult('bad', p.error, '', ''); return; }
     busy = true; setResult('already', 'Checking…', p.student_id, '');
-    var q = new URLSearchParams({ school_id: auth.school_id, student_id: p.student_id, class_name: 'Gate', teacher: 'Scanner', pin: auth.pin, location: 'Main Gate' });
-    fetch(SUBMIT_API + '?' + q.toString(), { method: 'GET', cache: 'no-store' }).then(function (res) {
+    fetch(buildSubmitUrl(auth.school_id, auth.pin, p.student_id), { method: 'GET', cache: 'no-store' }).then(function (res) {
       return res.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (e) {} return { status: res.status, body: j }; });
     }).then(function (r) {
       var b = r.body || {};
@@ -402,7 +407,7 @@
         '<div class="kv"><small>Class</small><b>' + ([st.class, st.section].filter(Boolean).join(' - ') || '-') + '</b></div>' +
         '<div class="kv"><small>WhatsApp</small><b>' + (st.parent_whatsapp || '-') + '</b></div>' +
         '<div class="kv"><small>Fee Balance</small><b>' + money(due - paid) + '</b></div></div>';
-    }).catch(function (e) { $('detailBody').className = 'msg err'; $('detailBody').textContent = e.message; });
+    }).catch(function () { $('detailBody').className = 'msg err'; $('detailBody').textContent = 'Details unavailable until admin webhook is connected.'; });
   });
   $('closeDetail').addEventListener('click', function () { $('detailModal').hidden = true; });
 
@@ -446,7 +451,7 @@
       var sel = $('aClass'), cur = sel.value; clear(sel); sel.appendChild(new Option('All', ''));
       Object.keys(cls).sort().forEach(function (k) { sel.appendChild(new Option(k, k)); }); sel.value = cur;
       msg('aMsg', ''); aRender();
-    }).catch(function (e) { if (e.message !== 'denied') msg('aMsg', e.message, 'err'); });
+    }).catch(function () { cache.attendance = []; aRender(); msg('aMsg', 'Admin webhook not connected yet.', 'err'); });
   }
   $('aRefresh').addEventListener('click', aLoad);
   ['aDate', 'aAll', 'aClass', 'aStatus'].forEach(function (id) { $(id).addEventListener('change', aRender); });
@@ -460,64 +465,7 @@
     var st = clear($('fStats')); stat(st, 'Due', money(due)); stat(st, 'Paid', money(paid)); stat(st, 'Balance', money(due - paid));
     renderTable($('fTable'), F_COLS, rows);
   }
-  function fLoad() { return adminApi('fees', 'list').then(function (j) { cache.fees = j.rows || []; fRender(); }).catch(function (e) { if (e.message !== 'denied') msg('fMsg', e.message, 'err'); }); }
+  function fLoad() { return adminApi('fees', 'list').then(function (j) { cache.fees = j.rows || []; fRender(); }).catch(function () { cache.fees = []; fRender(); msg('fMsg', 'Admin webhook not connected yet.', 'err'); }); }
   $('fSearch').addEventListener('input', fRender);
   $('fCsv').addEventListener('click', function () { var rows = cache.fees || []; downloadCsv('fees.csv', F_COLS.map(function (c) { return c.label; }), rows.map(function (r) { return F_COLS.map(function (c) { return r[c.key]; }); })); });
-  $('fForm').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var data = { date: isoToDmy($('fDate').value), student_id: $('fSid').value.trim(), student_name: $('fName').value.trim(), month: $('fMonth').value.trim(), amount_due: num($('fDue').value), amount_paid: num($('fPaid').value), method: $('fMethod').value, note: $('fNote').value.trim() };
-    msg('fMsg', 'Saving…');
-    adminApi('fees', 'add', data).then(function () { msg('fMsg', 'Saved.', 'ok'); ['fSid', 'fName', 'fDue', 'fPaid', 'fNote'].forEach(function (id) { $(id).value = ''; }); return fLoad(); }).catch(function (e) { if (e.message !== 'denied') msg('fMsg', e.message, 'err'); });
-  });
-
-  function pRender() {
-    var q = norm($('pSearch').value).trim();
-    var rows = (cache.parents || []).filter(function (r) { return !q || Object.keys(r).some(function (k) { return norm(r[k]).indexOf(q) !== -1; }); });
-    var cols = [{ key: 'student_id', label: 'ID' }, { key: 'name', label: 'Student' }, { key: 'class', label: 'Class' }, { key: 'section', label: 'Section' }, { key: 'parent_whatsapp', label: 'WhatsApp' },
-      { key: '_wa', label: 'Chat', render: function (r) {
-        var d = String(r.parent_whatsapp || '').replace(/\D/g, ''); if (d.charAt(0) === '0') d = '92' + d.slice(1);
-        if (d.length < 11) return ''; var a = document.createElement('a'); a.href = 'https://wa.me/' + d; a.target = '_blank'; a.rel = 'noopener'; a.textContent = 'WhatsApp'; return a;
-      }}];
-    stat(clear($('pStats')), 'Students', rows.length); renderTable($('pTable'), cols, rows);
-  }
-  function pLoad() {
-    msg('pMsg', 'Loading…');
-    return adminApi('parents', 'list').then(function (j) {
-      cache.parents = j.rows || []; msg('pMsg', ''); pRender();
-      var dl = clear($('studentIds')); cache.parents.forEach(function (r) { if (r.student_id) { var o = document.createElement('option'); o.value = r.student_id; o.label = r.name || ''; dl.appendChild(o); } });
-    }).catch(function (e) { if (e.message !== 'denied') msg('pMsg', e.message, 'err'); });
-  }
-  $('pRefresh').addEventListener('click', pLoad);
-  $('pSearch').addEventListener('input', pRender);
-  $('pCsv').addEventListener('click', function () { var rows = cache.parents || []; downloadCsv('parents.csv', ['ID', 'Name', 'Class', 'Section', 'WhatsApp'], rows.map(function (r) { return [r.student_id, r.name, r.class, r.section, r.parent_whatsapp]; })); });
-
-  var S_COLS = [{ key: 'date', label: 'Date' }, { key: 'staff_id', label: 'ID' }, { key: 'staff_name', label: 'Name' }, { key: 'role', label: 'Role' }, { key: 'month', label: 'Month' }, { key: 'type', label: 'Type' }, { key: 'amount', label: 'Amount', num: true }, { key: 'note', label: 'Note' }];
-  function sRender() {
-    var q = norm($('sSearch').value).trim();
-    var rows = (cache.staff || []).slice().reverse().filter(function (r) { return !q || norm(r.staff_id).indexOf(q) !== -1 || norm(r.staff_name).indexOf(q) !== -1 || norm(r.month).indexOf(q) !== -1; });
-    var t = { Salary: 0, Advance: 0, Bonus: 0, Deduction: 0 }; rows.forEach(function (r) { if (t[r.type] !== undefined) t[r.type] += num(r.amount); });
-    stat(clear($('sStats')), 'Net Out', money(t.Salary + t.Advance + t.Bonus - t.Deduction)); renderTable($('sTable'), S_COLS, rows);
-  }
-  function sLoad() { msg('sMsg', 'Loading…'); return adminApi('staff', 'list').then(function (j) { cache.staff = j.rows || []; msg('sMsg', ''); sRender(); }).catch(function (e) { if (e.message !== 'denied') msg('sMsg', e.message, 'err'); }); }
-  $('sSearch').addEventListener('input', sRender);
-  $('sCsv').addEventListener('click', function () { var rows = cache.staff || []; downloadCsv('staff-salary.csv', S_COLS.map(function (c) { return c.label; }), rows.map(function (r) { return S_COLS.map(function (c) { return r[c.key]; }); })); });
-  $('sForm').addEventListener('submit', function (e) {
-    e.preventDefault();
-    var data = { date: isoToDmy($('sDate').value), staff_id: $('sId').value.trim(), staff_name: $('sName').value.trim(), role: $('sRole').value.trim(), month: $('sMonth').value.trim(), type: $('sType').value, amount: num($('sAmount').value), note: $('sNote').value.trim() };
-    msg('sMsg', 'Saving…');
-    adminApi('staff', 'add', data).then(function () { msg('sMsg', 'Saved.', 'ok'); ['sId', 'sName', 'sRole', 'sAmount', 'sNote'].forEach(function (id) { $(id).value = ''; }); return sLoad(); }).catch(function (e) { if (e.message !== 'denied') msg('sMsg', e.message, 'err'); });
-  });
-
-  var loaders = { attendance: aLoad, fees: function () { fLoad(); if (!cache.parents) pLoad(); }, parents: pLoad, staff: sLoad };
-  var t = todayKarachi();
-  ['aDate', 'fDate', 'sDate'].forEach(function (id) { $(id).value = t.iso; });
-  $('fMonth').value = t.monthLabel; $('sMonth').value = t.monthLabel;
-
-  try {
-    var saved = JSON.parse(sessionStorage.getItem(SESSION_KEY));
-    if (saved && saved.school_id && saved.pin) { auth = saved; showApp('scan'); }
-  } catch (e) {}
-})();
-</script>
-</body>
-</html>
+  $('f
