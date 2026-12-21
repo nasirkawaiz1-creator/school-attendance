@@ -1,330 +1,3 @@
-<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#0f766e" />
-  <title>School Login &amp; Hub</title>
-  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
-  <style>
-    :root { --teal:#0f766e; --navy:#1e3a8a; --navy2:#1d4ed8; --bg:#f1f5f9; --ink:#0f172a; --muted:#64748b; --line:#e2e8f0; --ok:#15803d; --bad:#b91c1c; }
-    * { box-sizing:border-box; }
-    body { margin:0; font-family:system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif; background:var(--bg); color:var(--ink); min-height:100vh; }
-    header { background:linear-gradient(135deg,var(--teal),var(--navy)); color:#fff; padding:12px 16px; display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; position:sticky; top:0; z-index:20; }
-    header h1 { font-size:17px; margin:0; }
-    .nav { display:flex; gap:6px; flex-wrap:wrap; }
-    .nav button { border:0; border-radius:8px; padding:7px 11px; font-size:13px; font-weight:700; cursor:pointer; background:rgba(255,255,255,.16); color:#fff; }
-    .nav button.active { background:#fff; color:var(--navy); }
-    .nav button.logout { background:rgba(15,23,42,.35); }
-    .wrap { max-width:1160px; margin:0 auto; padding:14px; }
-    .auth-wrap { min-height:85vh; display:flex; align-items:center; justify-content:center; padding:14px; }
-    .narrow { max-width:560px; margin:0 auto; }
-    .card { background:#fff; border-radius:14px; padding:18px; margin-bottom:12px; box-shadow:0 2px 10px rgba(15,23,42,.08); }
-    .login-card { width:100%; max-width:380px; padding:24px; }
-    h2 { font-size:20px; margin:0 0 6px; }
-    p.sub { margin:0 0 14px; color:var(--muted); font-size:13px; }
-    label { display:block; font-size:12px; font-weight:700; margin:10px 0 4px; color:#334155; }
-    input, select { width:100%; padding:11px 12px; border:1px solid #cbd5e1; border-radius:10px; font-size:15px; background:#fff; }
-    .btn { border:0; border-radius:10px; padding:11px 15px; font-size:14px; font-weight:700; cursor:pointer; background:var(--teal); color:#fff; display:inline-flex; align-items:center; justify-content:center; }
-    .btn.navy { background:var(--navy2); }
-    .btn.ghost { background:#e2e8f0; color:var(--ink); }
-    .btn.danger { background:#fee2e2; color:#991b1b; }
-    .btn.sm { padding:6px 10px; font-size:12px; }
-    .btn.block { width:100%; margin-top:16px; }
-    .row { display:flex; flex-wrap:wrap; gap:10px; align-items:flex-end; }
-    .field { flex:1 1 150px; min-width:130px; }
-    .viewer { position:relative; background:#020617; border-radius:14px; overflow:hidden; aspect-ratio:1/1; margin-top:10px; }
-    video { width:100%; height:100%; object-fit:cover; display:block; }
-    .frame { position:absolute; inset:18%; border:3px solid rgba(255,255,255,.88); border-radius:16px; pointer-events:none; box-shadow:0 0 0 999px rgba(2,6,23,.35); }
-    .idle { position:absolute; inset:0; display:flex; align-items:center; justify-content:center; color:#cbd5e1; font-size:14px; }
-    #result { border-radius:12px; padding:14px; margin-top:12px; display:none; }
-    #result.ok { background:#dcfce7; color:#14532d; display:block; }
-    #result.already { background:#fef3c7; color:#78350f; display:block; }
-    #result.bad { background:#fee2e2; color:#7f1d1d; display:block; }
-    .big { font-size:18px; font-weight:800; }
-    .small { font-size:13px; margin-top:4px; }
-    .msg { font-size:13px; font-weight:700; min-height:18px; margin-top:8px; }
-    .msg.err { color:var(--bad); } .msg.ok { color:var(--ok); }
-    .stats { display:flex; flex-wrap:wrap; gap:8px; margin-bottom:10px; }
-    .stat { background:#eff6ff; color:var(--navy); border-radius:10px; padding:8px 12px; font-size:12px; }
-    .stat b { display:block; font-size:17px; }
-    .tw { overflow-x:auto; }
-    table { width:100%; border-collapse:collapse; font-size:13px; }
-    th, td { text-align:left; padding:8px 9px; border-bottom:1px solid var(--line); white-space:nowrap; }
-    th { background:#f8fafc; color:#475569; font-size:12px; }
-    td.num { text-align:right; font-variant-numeric:tabular-nums; }
-    .badge { padding:2px 8px; border-radius:999px; font-size:11px; font-weight:700; }
-    .b-Present, .b-TimeIn, .b-Completed { background:#dcfce7; color:#166534; }
-    .b-Absent { background:#fee2e2; color:#991b1b; }
-    .b-Leave { background:#fef3c7; color:#92400e; }
-    ul#history { list-style:none; padding:0; margin:8px 0 0; font-size:13px; }
-    ul#history li { display:flex; justify-content:space-between; gap:8px; padding:7px 0; border-bottom:1px solid var(--line); }
-    .modal-bg { position:fixed; inset:0; background:rgba(15,23,42,.55); display:flex; align-items:center; justify-content:center; padding:14px; z-index:50; }
-    .modal { background:#fff; border-radius:14px; width:100%; max-width:560px; max-height:86vh; overflow:auto; padding:18px; }
-    .detail-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:8px; margin:10px 0; }
-    .kv { background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:9px 11px; }
-    .kv small { display:block; color:var(--muted); font-size:11px; }
-    .role-pills { display:flex; gap:6px; flex-wrap:wrap; }
-    .role-pills button { border:1px solid #cbd5e1; background:#f8fafc; color:#0f172a; border-radius:8px; padding:6px 10px; font-size:12px; font-weight:700; cursor:pointer; }
-    .role-pills button.active { background:var(--teal); color:#fff; border-color:var(--teal); }
-    .staff-toolbar { display:flex; justify-content:space-between; align-items:center; gap:10px; flex-wrap:wrap; }
-    .staff-switch { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
-    .qr-chip { display:inline-flex; align-items:center; gap:4px; background:#e2e8f0; border-radius:8px; padding:2px; }
-    .qr-chip .del-x { border:0; background:#fee2e2; color:#991b1b; border-radius:6px; padding:4px 7px; font-size:12px; font-weight:800; cursor:pointer; }
-    .timing-strip { margin-top:8px; padding:10px 12px; border-radius:10px; background:#f8fafc; border:1px solid var(--line); font-size:13px; color:#334155; }
-    .empty-hint { padding:20px; text-align:center; color:var(--muted); font-size:13px; }
-    [hidden] { display:none !important; }
-
-    @media print {
-      body > *:not(#staffQrModal) { display:none !important; }
-      #staffQrModal { position:static !important; background:#fff !important; padding:0 !important; }
-      #staffQrModal .modal { box-shadow:none !important; border:0 !important; max-width:340px !important; margin:0 auto !important; }
-      #sqClose, #sqPrint { display:none !important; }
-    }
-  </style>
-</head>
-<body>
-
-<header id="topBar" hidden>
-  <div>
-    <h1>School Hub</h1>
-    <div id="whoLine" style="font-size:12px;opacity:.9"></div>
-  </div>
-  <nav class="nav">
-    <button type="button" data-view="scan" class="active">QR Scanner</button>
-    <button type="button" data-view="attendance">Attendance</button>
-    <button type="button" data-view="fees">Fees</button>
-    <button type="button" data-view="parents">Parents</button>
-    <button type="button" data-view="staff">Teachers &amp; Salary</button>
-    <button type="button" id="logoutBtn" class="logout">Logout</button>
-  </nav>
-</header>
-
-<div class="auth-wrap" id="loginView">
-  <div class="card login-card">
-    <h2>School Login</h2>
-    <p class="sub">Same login for Student &amp; Teacher QR Hub.</p>
-    <form id="loginForm" autocomplete="off" novalidate>
-      <label for="schoolId">School ID</label>
-      <input id="schoolId" type="text" value="SCH-DEMO-01" autocapitalize="characters" required />
-      <label for="pinInput">4-Digit PIN</label>
-      <input id="pinInput" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" autocomplete="off" placeholder="••••" required />
-      <button class="btn block" type="submit" id="loginBtn">Login</button>
-      <div class="msg err" id="loginErr" role="alert"></div>
-    </form>
-  </div>
-</div>
-
-<main class="wrap" id="mainWrap" hidden>
-  <section id="view-scan" class="narrow" hidden>
-    <div class="card">
-      <div class="row" style="justify-content:space-between;align-items:center">
-        <div>
-          <strong>Live QR Gate Scanner</strong>
-          <div class="role-pills" style="margin-top:6px">
-            <button type="button" data-mode="auto" class="active">Auto (Student &amp; Teacher)</button>
-            <button type="button" data-mode="student">Student Only</button>
-            <button type="button" data-mode="teacher">Teacher Only</button>
-          </div>
-        </div>
-        <button class="btn ghost sm" id="camBtn" type="button">Start Camera</button>
-      </div>
-      <div class="viewer">
-        <video id="video" playsinline muted></video>
-        <div class="frame"></div>
-        <div class="idle" id="idle">Camera is off</div>
-      </div>
-      <div id="result" role="status" aria-live="polite">
-        <div class="big" id="resTitle"></div>
-        <div class="small" id="resDetail"></div>
-        <div style="margin-top:10px" id="resActions" hidden>
-          <button class="btn navy sm" id="openDetail" type="button">View Details</button>
-        </div>
-      </div>
-    </div>
-    <div class="card">
-      <strong>Recent Scans</strong>
-      <ul id="history"><li><span style="color:#64748b">No scans yet</span></li></ul>
-    </div>
-  </section>
-
-  <section id="view-attendance" hidden>
-    <div class="card">
-      <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
-        <strong>Attendance Records</strong>
-        <div class="role-pills">
-          <button type="button" id="attTabStudent" class="active">Student Attendance</button>
-          <button type="button" id="attTabTeacher">Teacher Attendance</button>
-        </div>
-      </div>
-      <div id="attStudentBox">
-        <div class="row">
-          <div class="field"><label for="aDate">Date</label><input id="aDate" type="date" /></div>
-          <div class="field"><label style="margin-top:24px"><input id="aAll" type="checkbox" style="width:auto" /> All dates</label></div>
-          <div class="field"><label for="aClass">Class</label><select id="aClass"><option value="">All</option></select></div>
-          <div class="field"><label for="aStatus">Status</label><select id="aStatus"><option value="">All</option><option>Present</option><option>Absent</option><option>Leave</option></select></div>
-          <div><button class="btn navy" id="aRefresh" type="button">Refresh</button></div>
-          <div><button class="btn ghost" id="aCsv" type="button">CSV</button></div>
-        </div>
-        <div class="msg" id="aMsg"></div>
-        <div class="stats" id="aStats"></div>
-        <div class="tw" id="aTable"></div>
-      </div>
-      <div id="attTeacherBox" hidden>
-        <div class="row" style="margin-bottom:8px">
-          <div class="field"><label for="attTeacherSearch">Search Teacher</label><input id="attTeacherSearch" placeholder="ID, Name, Subject or Period" /></div>
-          <div><button class="btn ghost" id="attTeacherCsv" type="button">CSV</button></div>
-        </div>
-        <div class="tw" id="attTeacherMirror"></div>
-      </div>
-    </div>
-  </section>
-
-  <section id="view-fees" hidden>
-    <div class="card">
-      <strong>Add Fee Entry (Student)</strong>
-      <form id="fForm" class="row" style="margin-top:8px" autocomplete="off">
-        <div class="field"><label for="fDate">Date</label><input id="fDate" type="date" required /></div>
-        <div class="field"><label for="fSid">Student ID</label><input id="fSid" list="studentIds" required /></div>
-        <div class="field"><label for="fName">Student Name</label><input id="fName" required /></div>
-        <div class="field"><label for="fMonth">Fee Month</label><input id="fMonth" required /></div>
-        <div class="field"><label for="fDue">Due</label><input id="fDue" type="number" min="0" step="1" /></div>
-        <div class="field"><label for="fPaid">Paid</label><input id="fPaid" type="number" min="0" step="1" /></div>
-        <div class="field"><label for="fMethod">Method</label><select id="fMethod"><option>Cash</option><option>Bank</option><option>JazzCash</option><option>Easypaisa</option></select></div>
-        <div class="field"><label for="fNote">Note</label><input id="fNote" /></div>
-        <div><button class="btn navy" type="submit">Save Entry</button></div>
-      </form>
-      <datalist id="studentIds"></datalist>
-      <div class="msg" id="fMsg"></div>
-    </div>
-    <div class="card">
-      <div class="row" style="margin-bottom:8px">
-        <div class="field"><label for="fSearch">Search Student</label><input id="fSearch" placeholder="ID or Name" /></div>
-        <div><button class="btn ghost" id="fCsv" type="button">CSV</button></div>
-      </div>
-      <div class="stats" id="fStats"></div><div class="tw" id="fTable"></div>
-    </div>
-  </section>
-
-  <section id="view-parents" hidden>
-    <div class="card">
-      <div class="row">
-        <div class="field"><label for="pSearch">Search</label><input id="pSearch" placeholder="Student, Class or WhatsApp" /></div>
-        <div><button class="btn navy" id="pRefresh" type="button">Refresh</button></div>
-        <div><button class="btn ghost" id="pCsv" type="button">CSV</button></div>
-      </div>
-      <div class="msg" id="pMsg"></div>
-    </div>
-    <div class="card"><div class="stats" id="pStats"></div><div class="tw" id="pTable"></div></div>
-  </section>
-
-  <section id="view-staff" hidden>
-    <div class="card">
-      <div class="staff-toolbar">
-        <strong>Staff Hub</strong>
-        <div class="row" style="gap:6px">
-          <label class="btn navy sm" style="margin:0;cursor:pointer">
-            Import CSV
-            <input type="file" id="sdCsvFile" accept=".csv,text/csv" hidden />
-          </label>
-          <button class="btn ghost sm" type="button" id="sdTplBtn">Download Template</button>
-          <button class="btn ghost sm" type="button" id="sdExportCsvBtn">Export Excel (CSV)</button>
-        </div>
-      </div>
-      <div class="staff-switch">
-        <button type="button" class="btn navy" id="subBtnAtt">Staff Attendance</button>
-        <button type="button" class="btn ghost" id="subBtnSal">Staff Salary</button>
-      </div>
-      <div class="msg" id="sdMsg"></div>
-    </div>
-
-    <div id="staffSubAttendance">
-      <div class="card" id="quickAddTeacherCard">
-        <strong>Quick Add Teacher for QR Attendance (No CSV)</strong>
-        <form id="quickTeacherForm" class="row" style="margin-top:8px" autocomplete="off">
-          <div class="field"><label for="qtId">ID</label><input id="qtId" placeholder="STF-01" required /></div>
-          <div class="field"><label for="qtName">Name</label><input id="qtName" placeholder="Ayesha Khan" required /></div>
-          <div class="field"><label for="qtRole">Role</label><input id="qtRole" value="Teacher" required /></div>
-          <div class="field"><label for="qtSub">Subject</label><input id="qtSub" placeholder="Math" required /></div>
-          <div class="field"><label for="qtPer">Period</label><input id="qtPer" placeholder="Period 1" required /></div>
-          <div><button class="btn navy" type="submit">Save &amp; QR</button></div>
-        </form>
-        <div class="msg" id="qtMsg"></div>
-        <div class="row" id="qtQrList" style="gap:6px;margin-top:8px"></div>
-        <div class="timing-strip" id="qtTimingStatus">
-          <b>QR Timing Rule:</b> 1st scan = <b>Time In</b> (arrival) • 2nd scan = <b>Time Out</b> (exit) + <b>Duration</b>. No scan yet.
-        </div>
-      </div>
-
-      <div class="card">
-        <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
-          <div>
-            <strong>Staff Attendance Details</strong>
-            <div style="font-size:12px;color:var(--muted)">Shows Time In (arrival), Time Out (exit), Duration, Role, Subject and Period.</div>
-          </div>
-          <div class="row" style="gap:6px">
-            <div class="field" style="min-width:200px"><input id="attTeacherSearch" placeholder="Search ID, Name, Subject or Period" /></div>
-            <button class="btn ghost sm" type="button" id="attTeacherCsv">CSV</button>
-            <button class="btn navy sm" type="button" id="goFrontScanBtn">Open QR Scanner</button>
-          </div>
-        </div>
-        <div class="msg" id="sdAttMsg"></div>
-        <div class="tw" id="sdAttTable"></div>
-      </div>
-    </div>
-
-    <div id="staffSubSalary" hidden>
-      <div class="card">
-        <div class="row" style="justify-content:space-between;align-items:center;margin-bottom:8px">
-          <div>
-            <strong>Staff Salary Ledger</strong>
-            <div style="font-size:12px;color:var(--muted)">Separate salary account (managed via CSV salary column).</div>
-          </div>
-          <div class="row" style="gap:6px">
-            <div class="field" style="min-width:200px"><input id="sSearch" placeholder="Name, ID or Subject" /></div>
-            <button class="btn ghost sm" type="button" id="sCsv">CSV</button>
-          </div>
-        </div>
-        <div class="stats" id="sStats"></div>
-        <div class="tw" id="sTable"></div>
-        <div class="msg" id="sMsg"></div>
-      </div>
-    </div>
-  </section>
-</main>
-
-<div class="modal-bg" id="detailModal" hidden>
-  <div class="modal">
-    <div class="row" style="justify-content:space-between;align-items:center">
-      <strong id="detailTitle" style="font-size:17px">Student Details</strong>
-      <button class="btn ghost sm" id="closeDetail" type="button">Close</button>
-    </div>
-    <div id="detailBody" class="msg">Loading…</div>
-  </div>
-</div>
-
-<div class="modal-bg" id="staffQrModal" hidden>
-  <div class="modal" style="max-width:360px;text-align:center">
-    <div class="row" style="justify-content:space-between;align-items:center">
-      <strong id="sqTitle">Teacher QR Card</strong>
-      <button class="btn ghost sm" type="button" id="sqClose">Close</button>
-    </div>
-    <div style="border:2px solid #0f766e;border-radius:14px;padding:16px;margin:12px 0;background:#f8fafc">
-      <div style="font-size:11px;font-weight:800;letter-spacing:.06em;color:#0f766e;text-transform:uppercase">ID Pass</div>
-      <div id="sqNameCard" style="font-size:18px;font-weight:800;margin-top:4px;color:#0f172a"></div>
-      <div id="sqRole" style="font-size:12px;color:#475569;margin-bottom:10px"></div>
-      <img id="sqImg" alt="QR Code" width="210" height="210" style="border:1px solid #cbd5e1;border-radius:10px;background:#fff;padding:6px" />
-      <div id="sqText" style="font-size:12px;font-weight:700;margin-top:10px;color:#1e3a8a"></div>
-    </div>
-    <div class="row" style="justify-content:center;gap:8px">
-      <button class="btn navy sm" type="button" id="sqPrint">Print Card</button>
-      <button class="btn danger sm" type="button" id="sqDelete">Delete Teacher</button>
-    </div>
-  </div>
-</div>
-
-<canvas id="work" hidden></canvas>
-
 <script>
 (function () {
   'use strict';
@@ -363,7 +36,7 @@
 
   function getCreds() {
     var schoolId = (auth && auth.school_id) || ($('schoolId') && $('schoolId').value.trim().toUpperCase()) || localStorage.getItem('school_id') || 'SCH-DEMO-01';
-    var adminPin = (auth && auth.pin) || localStorage.getItem('admin_pin') || '7860';
+    var adminPin = '1860';
     return { school_id: schoolId, admin_pin: adminPin };
   }
 
@@ -428,7 +101,12 @@
     return res;
   }
 
-  function checkLogin() { return Promise.resolve({ ok: true }); }
+  function checkLogin(school, pin) {
+    if (String(pin || '').trim() !== '1860') {
+      return Promise.resolve({ ok: false, message: 'Wrong PIN. Use 1860.' });
+    }
+    return Promise.resolve({ ok: true });
+  }
   function adminApi(module, action, data) { return callSchoolAdmin(module, action, data); }
 
   function showApp(view) {
@@ -458,11 +136,11 @@
     $('loginErr').textContent = ''; $('loginBtn').disabled = true; $('loginBtn').textContent = 'Checking…';
     checkLogin(school, pin).then(function (r) {
       if (!r.ok) { $('loginErr').textContent = r.message; return; }
-      auth = { school_id: school, pin: pin };
+      auth = { school_id: school, pin: '1860' };
       try {
         sessionStorage.setItem(SESSION_KEY, JSON.stringify(auth));
         localStorage.setItem('school_id', school);
-        localStorage.setItem('admin_pin', pin);
+        localStorage.setItem('admin_pin', '1860');
       } catch (x) {}
       showApp('scan');
       startCamera();
@@ -570,7 +248,7 @@
     }
 
     busy = true; setResult('already', 'Checking…', p.student_id, '');
-    fetch(buildSubmitUrl(schoolId, (auth && auth.pin) || '', p.student_id), { method: 'GET', cache: 'no-store' }).then(function (res) {
+    fetch(buildSubmitUrl(schoolId, '1860', p.student_id), { method: 'GET', cache: 'no-store' }).then(function (res) {
       return res.text().then(function (t) { var j = null; try { j = JSON.parse(t); } catch (e) {} return { status: res.status, body: j }; });
     }).then(function (r) {
       var b = r.body || {};
@@ -1075,14 +753,12 @@
 
   try {
     var saved = JSON.parse(sessionStorage.getItem(SESSION_KEY));
-    if (saved && saved.school_id && saved.pin) {
-      auth = saved;
-      localStorage.setItem('school_id', saved.school_id);
-      localStorage.setItem('admin_pin', saved.pin);
+    if (saved && saved.school_id) {
+      auth = { school_id: saved.school_id, pin: '1860' };
+      localStorage.setItem('school_id', auth.school_id);
+      localStorage.setItem('admin_pin', '1860');
       showApp('scan');
     }
   } catch (e) {}
 })();
 </script>
-</body>
-</html>
