@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>School Attendance & Admin Hub</title>
+  <script src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"></script>
   <style>
     :root {
       --bg: #f4f6fb;
@@ -128,13 +129,13 @@
       background: #0b1220;
       border-radius: 12px;
       overflow: hidden;
-      min-height: 260px;
+      min-height: 280px;
       display: flex;
       align-items: center;
       justify-content: center;
       color: #cbd5e1;
     }
-    video { width: 100%; max-height: 380px; object-fit: cover; display: block; }
+    video { width: 100%; max-height: 360px; object-fit: cover; display: block; }
     .cam-idle { padding: 24px; text-align: center; font-size: 14px; }
 
     #result {
@@ -451,6 +452,13 @@
     }
     function on(el, ev, fn) { if (el && typeof el.addEventListener === 'function') el.addEventListener(ev, fn); }
 
+    function setScanMode(mode) {
+      scanMode = mode || 'auto';
+      document.querySelectorAll('.role-pills button[data-mode]').forEach(function (b) {
+        b.classList.toggle('active', b.getAttribute('data-mode') === scanMode);
+      });
+    }
+
     function buildSubmitUrl(school, pin, studentId) {
       var q = new URLSearchParams({ school_id: school, student_id: studentId, class_name: 'Gate', teacher: 'Scanner', pin: pin, location: 'Main Gate' });
       return SUBMIT_API + '?' + q.toString();
@@ -559,6 +567,7 @@
       if ($('topBar')) $('topBar').hidden = false;
       if ($('mainWrap')) $('mainWrap').hidden = false;
       if ($('whoLine') && auth) $('whoLine').textContent = auth.school_id;
+      setScanMode('auto');
       selectView(view || 'scan');
       syncStaffFromCloud().catch(function () {});
     }
@@ -607,10 +616,7 @@
     on($('logoutBtn'), 'click', function () { logout(''); });
 
     document.querySelectorAll('.role-pills button[data-mode]').forEach(function (btn) {
-      on(btn, 'click', function () {
-        scanMode = btn.getAttribute('data-mode');
-        document.querySelectorAll('.role-pills button[data-mode]').forEach(function (b) { b.classList.toggle('active', b === btn); });
-      });
+      on(btn, 'click', function () { setScanMode(btn.getAttribute('data-mode')); });
     });
 
     function selectView(name) {
@@ -1122,6 +1128,7 @@
       };
 
       on($('goFrontScanBtn'), 'click', function () {
+        setScanMode('auto');
         selectView('scan');
         startCamera();
       });
