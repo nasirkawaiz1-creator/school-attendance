@@ -362,7 +362,7 @@
   }
 
   function getCreds() {
-    var schoolId = (auth && auth.school_id) || localStorage.getItem('school_id') || 'SCH-DEMO-01';
+    var schoolId = (auth && auth.school_id) || ($('schoolId') && $('schoolId').value.trim().toUpperCase()) || localStorage.getItem('school_id') || 'SCH-DEMO-01';
     var adminPin = (auth && auth.pin) || localStorage.getItem('admin_pin') || '7860';
     return { school_id: schoolId, admin_pin: adminPin };
   }
@@ -390,23 +390,42 @@
     return json;
   }
 
+  function extractRows(payload) {
+    if (!payload) return [];
+    if (Array.isArray(payload.rows)) return payload.rows;
+    if (payload.data && Array.isArray(payload.data.rows)) return payload.data.rows;
+    return [];
+  }
+
   async function syncStaffFromCloud() {
     var results = await Promise.all([
       callSchoolAdmin('staff_dir', 'list', {}),
       callSchoolAdmin('staff_att', 'list', {})
     ]);
-    var staffDir = Array.isArray(results[0] && results[0].rows) ? results[0].rows : [];
-    var staffAtt = Array.isArray(results[1] && results[1].rows) ? results[1].rows : [];
+    var staffDir = extractRows(results[0]);
+    var staffAtt = extractRows(results[1]);
     localStorage.setItem('staff_dir_cache', JSON.stringify(staffDir));
     localStorage.setItem('staff_att_cache', JSON.stringify(staffAtt));
-    if (staffDir.length) localStorage.setItem('school_hub_staff_dir_v1', JSON.stringify(staffDir));
-    if (staffAtt.length) localStorage.setItem('school_hub_staff_att_v1', JSON.stringify(staffAtt));
+    localStorage.setItem('school_hub_staff_dir_v1', JSON.stringify(staffDir));
+    localStorage.setItem('school_hub_staff_att_v1', JSON.stringify(staffAtt));
     if (typeof window.refreshStaffViewsFromCloud === 'function') window.refreshStaffViewsFromCloud();
     return { staffDir: staffDir, staffAtt: staffAtt };
   }
 
   async function pushStaffCloud(module, rows, action) {
-    return await callSchoolAdmin(module, action || 'save', { rows: rows });
+    var res = await callSchoolAdmin(module, action || 'save', { rows: rows });
+    var serverRows = extractRows(res);
+    if (serverRows.length) {
+      if (module === 'staff_dir') {
+        localStorage.setItem('school_hub_staff_dir_v1', JSON.stringify(serverRows));
+        localStorage.setItem('staff_dir_cache', JSON.stringify(serverRows));
+      } else if (module === 'staff_att') {
+        localStorage.setItem('school_hub_staff_att_v1', JSON.stringify(serverRows));
+        localStorage.setItem('staff_att_cache', JSON.stringify(serverRows));
+      }
+      if (typeof window.refreshStaffViewsFromCloud === 'function') window.refreshStaffViewsFromCloud();
+    }
+    return res;
   }
 
   function checkLogin() { return Promise.resolve({ ok: true }); }
@@ -1051,8 +1070,8 @@
 
   var loaders = { attendance: aLoad, fees: fLoad, parents: pLoad, staff: sLoad };
   var t = todayKarachi();
-  ['aDate', 'fDate', 'sDate'].forEach(function (id) { $(id).value = t.iso; });
-  $('fMonth').value = t.monthLabel; $('sMonth').value = t.monthLabel;
+  ['aDate', 'fDate'].forEach(function (id) { if ($(id)) $(id).value = t.iso; });
+  if ($('fMonth')) $('fMonth').value = t.monthLabel;
 
   try {
     var saved = JSON.parse(sessionStorage.getItem(SESSION_KEY));
