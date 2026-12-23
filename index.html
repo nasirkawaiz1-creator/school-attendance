@@ -300,7 +300,7 @@
           <form id="quickStudentForm" class="grid-form">
             <input id="qsId" type="text" placeholder="ID (e.g. STU-01)" required />
             <input id="qsName" type="text" placeholder="Student Name" required />
-            <input id="qsClass" type="text" placeholder="Class &amp; Section (e.g. 9-A)" />
+            <input id="qsClass" type="text" placeholder="Class &amp; Section (e.g. 6-A)" />
             <input id="qsPhone" type="text" placeholder="Parent WhatsApp" />
             <button type="submit" class="btn navy">Save &amp; Generate QR</button>
           </form>
@@ -514,11 +514,29 @@
       return out;
     }
 
+    function normalizeStuRow(r) {
+      if (!r) return null;
+      var id = String(r.id || r.student_id || '').trim().toUpperCase();
+      if (!id) return null;
+      var clsSec = String(r.class_section || [r.class, r.section].filter(Boolean).join('-') || '—').trim().toUpperCase();
+      return {
+        id: id,
+        name: String(r.name || r.student_name || id).trim(),
+        class_section: clsSec || '—',
+        parent_whatsapp: String(r.parent_whatsapp || r.whatsapp || r.phone || '').trim()
+      };
+    }
+
     function loadStuDir() {
-      try { return JSON.parse(localStorage.getItem(STU_DIR_KEY) || '[]'); } catch (e) { return []; }
+      try {
+        var raw = JSON.parse(localStorage.getItem(STU_DIR_KEY) || '[]');
+        return (Array.isArray(raw) ? raw : []).map(normalizeStuRow).filter(Boolean);
+      } catch (e) { return []; }
     }
     function saveStuDir(rows) {
-      try { localStorage.setItem(STU_DIR_KEY, JSON.stringify(rows)); } catch (e) {}
+      var clean = (Array.isArray(rows) ? rows : []).map(normalizeStuRow).filter(Boolean);
+      try { localStorage.setItem(STU_DIR_KEY, JSON.stringify(clean)); } catch (e) {}
+      return clean;
     }
     function loadStudentAttLocal() {
       try { return JSON.parse(localStorage.getItem(STU_ATT_KEY) || '[]'); } catch (e) { return []; }
@@ -636,14 +654,18 @@
       var target = String(id || '').trim().toUpperCase();
       if (!target) return;
       if (!confirm('Delete student ' + target + ' QR & directory entry?')) return;
-      var dir = loadStuDir().filter(function (x) { return String(x.id || '').toUpperCase() !== target; });
-      saveStuDir(dir);
+      var dir = saveStuDir(loadStuDir().filter(function (x) { return String(x.id || '').toUpperCase() !== target; }));
       if (currentModalType === 'student' && currentModalId === target && $('staffQrModal')) {
         $('staffQrModal').hidden = true;
         currentModalId = '';
       }
       renderStudentQrButtons();
-      msg('qsMsg', 'Deleted student ' + target + '.', 'ok');
+      msg('qsMsg', 'Deleted ' + target + '. Syncing…', 'ok');
+      pushStudentsCloud(dir, 'save').then(function () {
+        msg('qsMsg', 'Deleted ' + target + ' & synced to cloud.', 'ok');
+      }).catch(function () {
+        msg('qsMsg', 'Deleted ' + target + ' locally (cloud sync pending).', 'err');
+      });
     }
 
     function renderStudentQrButtons() {
@@ -721,6 +743,28 @@
       return [];
     }
 
+    async function syncStudentsFromCloud() {
+      var res = await callSchoolAdmin('student_dir', 'list', {});
+      var cloudRows = extractRows(res).map(normalizeStuRow).filter(Boolean);
+      if (!cloudRows.length) return loadStuDir();
+      var map = {};
+      cloudRows.forEach(function (r) { map[r.id] = r; });
+      loadStuDir().forEach(function (r) { if (!map[r.id]) map[r.id] = r; });
+      var merged = saveStuDir(Object.keys(map).map(function (k) { return map[k]; }));
+      renderStudentQrButtons();
+      return merged;
+    }
+
+    async function pushStudentsCloud(rows, action) {
+      var res = await callSchoolAdmin('student_dir', action || 'save', { rows: rows });
+      var serverRows = extractRows(res).map(normalizeStuRow).filter(Boolean);
+      if (serverRows.length) {
+        saveStuDir(serverRows);
+        renderStudentQrButtons();
+      }
+      return res;
+    }
+
     async function syncStaffFromCloud() {
       var results = await Promise.all([
         callSchoolAdmin('staff_dir', 'list', {}),
@@ -786,7 +830,10 @@
       renderStudentTimingStrip();
 
       setResult('already', 'کلاؤڈ سے ڈیٹا لوڈ ہو رہا ہے…', '', '');
-      syncStaffFromCloud().then(function () {
+      Promise.all([
+        syncStaffFromCloud(),
+        syncStudentsFromCloud().catch(function () { return loadStuDir(); })
+      ]).then(function () {
         setResult('ok', '✓ ڈیٹا سنک ہو گیا', 'QR اسکین کرنے کے لیے تیار ہے', '');
       }).catch(function () {
         setResult('bad', '✗ کلاؤڈ کنکشن نہیں ہوا', 'انٹرنیٹ یا n8n ویب ہک چیک کریں', '');
@@ -845,6 +892,7 @@
       if (name !== 'scan') stopCamera();
       if (auth && (name === 'attendance' || name === 'staff' || name === 'scan')) {
         syncStaffFromCloud().catch(function () {});
+        syncStudentsFromCloud().catch(function () {});
       }
       if (name === 'attendance') {
         renderStudentQrButtons();
@@ -1083,18 +1131,23 @@
     on($('quickStudentForm'), 'submit', function (e) {
       e.preventDefault();
       var id = $('qsId').value.trim().toUpperCase();
-      var entry = {
+      var entry = normalizeStuRow({
         id: id,
         name: $('qsName').value.trim(),
         class_section: ($('qsClass').value.trim() || '—').toUpperCase(),
         parent_whatsapp: $('qsPhone').value.trim()
-      };
+      });
       var dir = loadStuDir();
       var idx = dir.findIndex(function (x) { return String(x.id || '').toUpperCase() === id; });
       if (idx > -1) dir[idx] = entry; else dir.unshift(entry);
-      saveStuDir(dir);
+      dir = saveStuDir(dir);
       renderStudentQrButtons();
-      msg('qsMsg', 'Saved ' + entry.id + ' — QR ready.', 'ok');
+      msg('qsMsg', 'Saved ' + entry.id + ' — QR ready. Syncing…', 'ok');
+      pushStudentsCloud(dir, 'save').then(function () {
+        msg('qsMsg', 'Saved ' + entry.id + ' & synced to cloud.', 'ok');
+      }).catch(function () {
+        msg('qsMsg', 'Saved ' + entry.id + ' locally (cloud sync pending).', 'err');
+      });
       openQrModal(entry, 'student');
       ['qsId', 'qsName', 'qsClass', 'qsPhone'].forEach(function (k) { if ($(k)) $(k).value = ''; });
     });
@@ -1104,7 +1157,7 @@
       downloadCsv('students_directory.csv', ['id', 'name', 'class_section', 'parent_whatsapp'], rows.map(function (r) { return [r.id, r.name, r.class_section, r.parent_whatsapp]; }));
     });
     on($('stTplBtn'), 'click', function () {
-      downloadCsv('students_template.csv', ['id', 'name', 'class_section', 'parent_whatsapp'], [['STU-01', 'Ali Ahmed', '9-A', '03001234567']]);
+      downloadCsv('students_template.csv', ['id', 'name', 'class_section', 'parent_whatsapp'], [['STU-01', 'Zainab Tariq', '6-A', '03005112201']]);
     });
     on($('stCsvFile'), 'change', function (e) {
       var file = e.target.files && e.target.files[0]; if (!file) return;
@@ -1117,14 +1170,19 @@
           var c = parseCsvLine(lines[i]);
           var id = String(c[0] || '').trim().toUpperCase();
           if (!id) continue;
-          var entry = { id: id, name: c[1] || id, class_section: (c[2] || '—').toUpperCase(), parent_whatsapp: c[3] || '' };
+          var entry = normalizeStuRow({ id: id, name: c[1] || id, class_section: (c[2] || '—').toUpperCase(), parent_whatsapp: c[3] || '' });
           var idx = dir.findIndex(function (x) { return String(x.id || '').toUpperCase() === id; });
           if (idx > -1) dir[idx] = entry; else dir.push(entry);
           count++;
         }
-        saveStuDir(dir);
+        dir = saveStuDir(dir);
         renderStudentQrButtons();
-        msg('qsMsg', 'Imported ' + count + ' student records.', 'ok');
+        msg('qsMsg', 'Imported ' + count + ' student records. Syncing…', 'ok');
+        pushStudentsCloud(dir, 'save').then(function () {
+          msg('qsMsg', 'Imported ' + count + ' student records & synced to cloud.', 'ok');
+        }).catch(function () {
+          msg('qsMsg', 'Imported ' + count + ' locally (cloud sync pending).', 'err');
+        });
         e.target.value = '';
       };
       reader.readAsText(file);
