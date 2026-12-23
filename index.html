@@ -286,10 +286,11 @@
           <div class="row">
             <input id="aDate" type="date" />
             <label style="font-size:12px;"><input id="aAll" type="checkbox" /> All dates</label>
-            <select id="aClass"><option value="">All</option></select>
+            <select id="aClass"><option value="">All Classes</option></select>
             <select id="aStatus">
-              <option value="">All</option>
+              <option value="">All Status</option>
               <option value="Present">Present</option>
+              <option value="Completed">Completed</option>
               <option value="Late">Late</option>
               <option value="Absent">Absent</option>
             </select>
@@ -427,6 +428,7 @@
     var SUBMIT_API = 'https://primary-production-34a63.up.railway.app/webhook/school-submit';
     var ADMIN_API  = 'https://primary-production-34a63.up.railway.app/webhook/school-admin';
     var SESSION_KEY = 'school_simple_hub_v1';
+    var STU_ATT_KEY = 'school_student_att_v2';
     var COOLDOWN_MS = 3500;
     var ID_RE = /^[A-Za-z0-9._-]{2,40}$/;
 
@@ -443,7 +445,22 @@
     function todayKarachi() {
       var p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Karachi', day: '2-digit', month: '2-digit', year: 'numeric' }).formatToParts(new Date());
       var g = function (t) { var hit = p.filter(function (x) { return x.type === t; })[0]; return hit ? hit.value : ''; };
-      return { iso: g('year') + '-' + g('month') + '-' + g('day'), monthLabel: new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Karachi', month: 'short', year: 'numeric' }).format(new Date()) };
+      return {
+        iso: g('year') + '-' + g('month') + '-' + g('day'),
+        dmy: g('day') + '-' + g('month') + '-' + g('year'),
+        monthLabel: new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Karachi', month: 'short', year: 'numeric' }).format(new Date())
+      };
+    }
+    function nowKarachiHHMM() {
+      return new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit' });
+    }
+    function calcDuration(inHM, outHM) {
+      if (!inHM || !outHM) return '—';
+      var a = String(inHM).split(':').map(Number), b = String(outHM).split(':').map(Number);
+      if (a.length < 2 || b.length < 2 || a.some(isNaN) || b.some(isNaN)) return '—';
+      var diff = (b[0] * 60 + b[1]) - (a[0] * 60 + a[1]);
+      if (diff < 0) return '—';
+      return Math.floor(diff / 60) + 'h ' + (diff % 60) + 'm';
     }
     function msg(id, text, kind) { var el = $(id); if (!el) return; el.textContent = text || ''; el.className = 'msg' + (kind ? ' ' + kind : ''); }
     function clear(el) { if (!el) return el; while (el.firstChild) el.removeChild(el.firstChild); return el; }
@@ -453,6 +470,88 @@
       var b = document.createElement('b'); b.textContent = value; d.appendChild(b); d.appendChild(document.createTextNode(title)); parent.appendChild(d);
     }
     function on(el, ev, fn) { if (el && typeof el.addEventListener === 'function') el.addEventListener(ev, fn); }
+
+    function loadStudentAttLocal() {
+      try { return JSON.parse(localStorage.getItem(STU_ATT_KEY) || '[]'); } catch (e) { return []; }
+    }
+    function saveStudentAttLocal(rows) {
+      try { localStorage.setItem(STU_ATT_KEY, JSON.stringify(rows)); } catch (e) {}
+    }
+
+    function recordStudentScanLocal(info) {
+      var rows = loadStudentAttLocal();
+      var today = todayKarachi().dmy;
+      var now = nowKarachiHHMM();
+      var id = String(info.student_id || '').trim().toUpperCase();
+      var clsSec = [info.class, info.section].filter(Boolean).join('-').trim().toUpperCase();
+      var rec = rows.find(function (r) { return r.date === today && String(r.student_id || '').toUpperCase() === id; });
+
+      if (!rec) {
+        rec = {
+          date: today,
+          student_id: id,
+          name: info.name || id,
+          class_section: clsSec || '—',
+          time_in: now,
+          time_out: '',
+          duration: '—',
+          status: info.status || 'Present'
+        };
+        rows.unshift(rec);
+      } else if (!rec.time_out && rec.time_in !== now) {
+        rec.time_out = now;
+        rec.duration = calcDuration(rec.time_in, rec.time_out);
+        rec.status = 'Completed';
+        if (clsSec) rec.class_section = clsSec;
+      } else {
+        rec.status = rec.time_out ? 'Completed' : (rec.status || 'Present');
+      }
+      if (info.name) rec.name = info.name;
+      if (clsSec) rec.class_section = clsSec;
+      saveStudentAttLocal(rows);
+      return rec;
+    }
+
+    function mergeStudentAttendanceRows(cloudRows) {
+      var map = {};
+      (cloudRows || []).forEach(function (r) {
+        var id = String(r.student_id || r.id || '').trim().toUpperCase();
+        var dt = String(r.date || '').trim();
+        var key = dt + '|' + id;
+        var clsSec = r.class_section || [r.class, r.section].filter(Boolean).join('-') || '—';
+        var tIn = r.time_in || r.time || '';
+        var tOut = r.time_out || '';
+        map[key] = {
+          date: dt,
+          student_id: id,
+          name: r.name || id,
+          class_section: clsSec,
+          time_in: tIn,
+          time_out: tOut,
+          duration: r.duration || calcDuration(tIn, tOut),
+          status: r.status || (tOut ? 'Completed' : 'Present')
+        };
+      });
+      loadStudentAttLocal().forEach(function (r) {
+        var id = String(r.student_id || '').trim().toUpperCase();
+        var dt = String(r.date || '').trim();
+        var key = dt + '|' + id;
+        var prev = map[key] || {};
+        var tIn = r.time_in || prev.time_in || '';
+        var tOut = r.time_out || prev.time_out || '';
+        map[key] = {
+          date: dt || prev.date || '',
+          student_id: id,
+          name: r.name || prev.name || id,
+          class_section: r.class_section || prev.class_section || '—',
+          time_in: tIn,
+          time_out: tOut,
+          duration: calcDuration(tIn, tOut) !== '—' ? calcDuration(tIn, tOut) : (prev.duration || '—'),
+          status: r.status || prev.status || (tOut ? 'Completed' : 'Present')
+        };
+      });
+      return Object.keys(map).map(function (k) { return map[k]; }).reverse();
+    }
 
     function setScanMode(mode) {
       scanMode = mode || 'auto';
@@ -639,7 +738,11 @@
         syncStaffFromCloud().catch(function () {});
       }
 
-      if (name === 'attendance' && typeof window.renderTeacherAttendanceMirror === 'function') window.renderTeacherAttendanceMirror();
+      if (name === 'attendance') {
+        cache.attendance = mergeStudentAttendanceRows(cache.attendance || []);
+        aRender();
+        if (typeof window.renderTeacherAttendanceMirror === 'function') window.renderTeacherAttendanceMirror();
+      }
       if (name !== 'scan' && cache[name] === null && typeof loaders[name] === 'function') loaders[name]();
     }
     document.querySelectorAll('.nav button[data-view]').forEach(function (b) { on(b, 'click', function () { selectView(b.getAttribute('data-view')); }); });
@@ -755,9 +858,19 @@
         if (r.status === 404) { setResult('bad', '✗ Unknown student', '', ''); pushHistory(p.student_id + ' — Unknown'); return; }
         if (r.status === 403) { setResult('bad', '✗ پاسورڈ غلط ہے', b.message || 'Check PIN.', ''); return; }
         if (r.status >= 200 && r.status < 300 && b.status === 'ok') {
-          var isAlready = !!b.already_marked;
-          var title = (isAlready ? '• ' : '✓ ') + (b.name || b.student_id) + (isAlready ? ' — already marked today' : ' — ' + (b.attendance || 'Present'));
-          setResult(isAlready ? 'already' : 'ok', title, [b.class, b.section, b.time].filter(Boolean).join(' • '), b.student_id || p.student_id);
+          var rec = recordStudentScanLocal({
+            student_id: b.student_id || p.student_id,
+            name: b.name || p.student_id,
+            class: b.class || '',
+            section: b.section || '',
+            status: b.attendance || 'Present'
+          });
+          cache.attendance = mergeStudentAttendanceRows(cache.attendance || []);
+          aRender();
+          var isOut = !!rec.time_out && rec.status === 'Completed';
+          var title = '✓ ' + (rec.name || rec.student_id) + ' — ' + (isOut ? 'Time Out: ' + rec.time_out : 'Time In: ' + rec.time_in);
+          var detail = [rec.class_section, 'In: ' + rec.time_in, rec.time_out ? 'Out: ' + rec.time_out : '', rec.duration !== '—' ? 'Duration: ' + rec.duration : ''].filter(Boolean).join(' • ');
+          setResult('ok', title, detail, rec.student_id);
           pushHistory(title);
         } else { setResult('bad', '✗ No confirmation', '', ''); }
       }).catch(function () { delete lastSeen[rawKey]; setResult('bad', '✗ No connection', '', ''); })
@@ -774,7 +887,7 @@
         cache.attendance ? Promise.resolve({ rows: cache.attendance }) : adminApi('attendance', 'list'),
         cache.fees ? Promise.resolve({ rows: cache.fees }) : adminApi('fees', 'list')
       ]).then(function (all) {
-        cache.parents = all[0].rows || []; cache.attendance = all[1].rows || []; cache.fees = all[2].rows || [];
+        cache.parents = all[0].rows || []; cache.attendance = mergeStudentAttendanceRows(all[1].rows || []); cache.fees = all[2].rows || [];
         var idLow = norm(lastScannedId);
         var st = cache.parents.filter(function (r) { return norm(r.student_id) === idLow; })[0] || {};
         var due = 0, paid = 0;
@@ -783,7 +896,7 @@
           $('detailBody').className = '';
           $('detailBody').innerHTML = '<div class="detail-grid">' +
             '<div class="kv"><small>Name</small><b>' + (st.name || lastScannedId) + '</b></div>' +
-            '<div class="kv"><small>Class</small><b>' + ([st.class, st.section].filter(Boolean).join(' - ') || '-') + '</b></div>' +
+            '<div class="kv"><small>Class &amp; Section</small><b>' + ([st.class, st.section].filter(Boolean).join('-') || '-') + '</b></div>' +
             '<div class="kv"><small>WhatsApp</small><b>' + (st.parent_whatsapp || '-') + '</b></div>' +
             '<div class="kv"><small>Fee Balance</small><b>' + money(due - paid) + '</b></div></div>';
         }
@@ -835,29 +948,55 @@
       if (typeof window.renderTeacherAttendanceMirror === 'function') window.renderTeacherAttendanceMirror();
     });
 
-    var A_COLS = [{ key: 'date', label: 'Date' }, { key: 'time', label: 'Time' }, { key: 'student_id', label: 'ID' }, { key: 'name', label: 'Student' }, { key: 'class', label: 'Class' }, { key: 'section', label: 'Section' }, { key: 'status', label: 'Status', badge: true }, { key: 'teacher_name', label: 'Teacher' }];
+    var A_COLS = [
+      { key: 'date', label: 'Date' },
+      { key: 'student_id', label: 'ID' },
+      { key: 'name', label: 'Student' },
+      { key: 'class_section', label: 'Class & Section' },
+      { key: 'time_in', label: 'In (Arrival)' },
+      { key: 'time_out', label: 'Out (Exit)' },
+      { key: 'duration', label: 'Duration' },
+      { key: 'status', label: 'Status', badge: true }
+    ];
     function aRender() {
       var d = ($('aAll') && $('aAll').checked) ? '' : isoToDmy($('aDate') ? $('aDate').value : '');
       var c = $('aClass') ? $('aClass').value : '';
       var s = $('aStatus') ? $('aStatus').value : '';
-      var rows = (cache.attendance || []).filter(function (r) { return (!d || String(r.date) === d) && (!c || String(r.class) === c) && (!s || String(r.status) === s); });
-      stat(clear($('aStats')), 'Records', rows.length); renderTable($('aTable'), A_COLS, rows);
+      var allRows = mergeStudentAttendanceRows(cache.attendance || []);
+      var rows = allRows.filter(function (r) {
+        return (!d || String(r.date) === d) &&
+          (!c || String(r.class_section || '').toUpperCase() === c.toUpperCase()) &&
+          (!s || String(r.status) === s);
+      });
+      var st = clear($('aStats'));
+      stat(st, 'Records', rows.length);
+      stat(st, 'Completed', rows.filter(function (r) { return !!r.time_out; }).length);
+      renderTable($('aTable'), A_COLS, rows, 'No student attendance records yet.');
     }
     function aLoad() {
       msg('aMsg', 'Loading…');
       return adminApi('attendance', 'list').then(function (j) {
-        cache.attendance = j.rows || []; var cls = {}; cache.attendance.forEach(function (r) { if (r.class) cls[r.class] = 1; });
+        cache.attendance = mergeStudentAttendanceRows(j.rows || []);
+        var cls = {};
+        cache.attendance.forEach(function (r) { if (r.class_section && r.class_section !== '—') cls[r.class_section] = 1; });
         var sel = $('aClass');
         if (sel) {
-          var cur = sel.value; clear(sel); sel.appendChild(new Option('All', ''));
+          var cur = sel.value; clear(sel); sel.appendChild(new Option('All Classes', ''));
           Object.keys(cls).sort().forEach(function (k) { sel.appendChild(new Option(k, k)); }); sel.value = cur;
         }
         msg('aMsg', ''); aRender();
-      }).catch(function () { cache.attendance = []; aRender(); msg('aMsg', 'Admin webhook not connected yet.', 'err'); });
+      }).catch(function () {
+        cache.attendance = mergeStudentAttendanceRows([]);
+        aRender();
+        msg('aMsg', 'Showing local student attendance (cloud sync pending).', 'err');
+      });
     }
     on($('aRefresh'), 'click', aLoad);
     ['aDate', 'aAll', 'aClass', 'aStatus'].forEach(function (id) { on($(id), 'change', aRender); });
-    on($('aCsv'), 'click', function () { var rows = cache.attendance || []; downloadCsv('student-attendance.csv', A_COLS.map(function (c) { return c.label; }), rows.map(function (r) { return A_COLS.map(function (c) { return r[c.key]; }); })); });
+    on($('aCsv'), 'click', function () {
+      var rows = mergeStudentAttendanceRows(cache.attendance || []);
+      downloadCsv('student-attendance.csv', A_COLS.map(function (c) { return c.label; }), rows.map(function (r) { return A_COLS.map(function (c) { return r[c.key]; }); }));
+    });
 
     var F_COLS = [{ key: 'date', label: 'Date' }, { key: 'student_id', label: 'ID' }, { key: 'student_name', label: 'Student' }, { key: 'month', label: 'Month' }, { key: 'amount_due', label: 'Due', num: true }, { key: 'amount_paid', label: 'Paid', num: true }, { key: 'method', label: 'Method' }, { key: 'note', label: 'Note' }];
     function fRender() {
@@ -916,11 +1055,7 @@
       stat(st, 'Total Salary', money(totalSalary));
       renderTable($('sTable'), S_COLS, rows, 'Import CSV with salary records to view separate salary ledger.');
     }
-    function sLoad() {
-      msg('sMsg', '');
-      sRender();
-      return Promise.resolve();
-    }
+    function sLoad() { msg('sMsg', ''); sRender(); return Promise.resolve(); }
     on($('sSearch'), 'input', sRender);
     on($('sCsv'), 'click', function () {
       var rows = [];
@@ -957,13 +1092,6 @@
       }
       function todayPkt() { return new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Karachi' }); }
       function nowPkt() { return new Date().toLocaleTimeString('en-GB', { timeZone: 'Asia/Karachi', hour: '2-digit', minute: '2-digit' }); }
-      function calcDuration(tIn, tOut) {
-        if (!tIn || !tOut) return '-';
-        var a = tIn.split(':').map(Number), b = tOut.split(':').map(Number);
-        var mins = (b[0] * 60 + b[1]) - (a[0] * 60 + a[1]);
-        if (mins < 0) return '-';
-        return Math.floor(mins / 60) + 'h ' + (mins % 60) + 'm';
-      }
 
       function parseCsvLine(line) {
         var out = [], cur = '', q = false;
@@ -983,12 +1111,8 @@
         if (!confirm('Delete ' + target + ' QR & directory entry?')) return;
         var dir = getRows(DIR_KEY).filter(function (x) { return String(x.id || '').toUpperCase() !== target; });
         setRows(DIR_KEY, dir);
-        if (currentModalId === target && $('staffQrModal')) {
-          $('staffQrModal').hidden = true;
-          currentModalId = '';
-        }
-        sRender();
-        renderQuickQrButtons();
+        if (currentModalId === target && $('staffQrModal')) { $('staffQrModal').hidden = true; currentModalId = ''; }
+        sRender(); renderQuickQrButtons();
         msg('qtMsg', 'Deleted ' + target + '. Syncing…', 'ok');
         pushStaffCloud('staff_dir', dir, 'save').then(function () {
           msg('qtMsg', 'Deleted ' + target + ' & synced to cloud.', 'ok');
@@ -1010,49 +1134,27 @@
       }
 
       function renderQuickQrButtons() {
-        var box = $('qtQrList');
-        if (!box) return;
-        clear(box);
-        var dir = getRows(DIR_KEY);
-        dir.slice(0, 20).forEach(function (r) {
-          var chip = document.createElement('span');
-          chip.className = 'qr-chip';
-          var b = document.createElement('button');
-          b.type = 'button';
-          b.className = 'btn ghost sm';
+        var box = $('qtQrList'); if (!box) return; clear(box);
+        getRows(DIR_KEY).slice(0, 20).forEach(function (r) {
+          var chip = document.createElement('span'); chip.className = 'qr-chip';
+          var b = document.createElement('button'); b.type = 'button'; b.className = 'btn ghost sm';
           b.textContent = 'QR: ' + r.id + ' (' + r.name + ')';
           on(b, 'click', function () { openStaffQrModal(r); });
-          var del = document.createElement('button');
-          del.type = 'button';
-          del.className = 'del-x';
-          del.title = 'Delete ' + r.id;
-          del.textContent = '×';
-          on(del, 'click', function (ev) {
-            ev.stopPropagation();
-            deleteTeacherById(r.id);
-          });
-          chip.appendChild(b);
-          chip.appendChild(del);
-          box.appendChild(chip);
+          var del = document.createElement('button'); del.type = 'button'; del.className = 'del-x'; del.textContent = '×';
+          on(del, 'click', function (ev) { ev.stopPropagation(); deleteTeacherById(r.id); });
+          chip.appendChild(b); chip.appendChild(del); box.appendChild(chip);
         });
       }
 
       function renderTimingStrip() {
-        var strip = $('qtTimingStatus');
-        if (!strip) return;
+        var strip = $('qtTimingStatus'); if (!strip) return;
         var logs = getRows(ATT_KEY);
         if (!logs.length) {
           strip.innerHTML = '<b>QR Timing Rule:</b> 1st scan = <b>Time In</b> (arrival) • 2nd scan = <b>Time Out</b> (exit) + <b>Duration</b>. No scan yet.';
           return;
         }
         var last = logs[logs.length - 1];
-        var dur = calcDuration(last.time_in, last.time_out);
-        strip.innerHTML =
-          '<b>Last Scan:</b> ' + (last.name || last.id) + ' (' + last.id + ') • ' +
-          '<b>Time In:</b> ' + (last.time_in || '-') + ' • ' +
-          '<b>Time Out:</b> ' + (last.time_out || 'Pending') + ' • ' +
-          '<b>Duration:</b> ' + dur + ' • ' +
-          '<b>Status:</b> ' + (last.status || '-');
+        strip.innerHTML = '<b>Last Scan:</b> ' + (last.name || last.id) + ' (' + last.id + ') • <b>Time In:</b> ' + (last.time_in || '-') + ' • <b>Time Out:</b> ' + (last.time_out || 'Pending') + ' • <b>Duration:</b> ' + calcDuration(last.time_in, last.time_out) + ' • <b>Status:</b> ' + (last.status || '-');
       }
 
       function getTeacherAttRows() {
@@ -1060,27 +1162,16 @@
         return getRows(ATT_KEY).slice().reverse().filter(function (r) {
           return !q || norm(r.id).indexOf(q) !== -1 || norm(r.name).indexOf(q) !== -1 || norm(r.subject).indexOf(q) !== -1 || norm(r.period).indexOf(q) !== -1;
         }).map(function (r) {
-          return Object.assign({}, r, {
-            role: r.role || 'Teacher',
-            subject: r.subject || '-',
-            period: r.period || '-',
-            duration: calcDuration(r.time_in, r.time_out)
-          });
+          return Object.assign({}, r, { role: r.role || 'Teacher', subject: r.subject || '-', period: r.period || '-', duration: calcDuration(r.time_in, r.time_out) });
         });
       }
 
       function renderAtt() {
         var cols = [
-          { key: 'date', label: 'Date' },
-          { key: 'id', label: 'ID' },
-          { key: 'name', label: 'Teacher' },
-          { key: 'role', label: 'Role' },
-          { key: 'subject', label: 'Subject' },
-          { key: 'period', label: 'Period' },
-          { key: 'time_in', label: 'Time In (Arrival)' },
-          { key: 'time_out', label: 'Time Out (Exit)' },
-          { key: 'duration', label: 'Duration' },
-          { key: 'status', label: 'Status', badge: true }
+          { key: 'date', label: 'Date' }, { key: 'id', label: 'ID' }, { key: 'name', label: 'Teacher' },
+          { key: 'role', label: 'Role' }, { key: 'subject', label: 'Subject' }, { key: 'period', label: 'Period' },
+          { key: 'time_in', label: 'Time In (Arrival)' }, { key: 'time_out', label: 'Time Out (Exit)' },
+          { key: 'duration', label: 'Duration' }, { key: 'status', label: 'Status', badge: true }
         ];
         var rows = getTeacherAttRows();
         if ($('sdAttTable')) renderTable($('sdAttTable'), cols, rows, 'Scan a teacher QR to show Time In, Time Out and Duration here.');
@@ -1088,11 +1179,7 @@
         renderTimingStrip();
       }
       window.renderTeacherAttendanceMirror = renderAtt;
-      window.refreshStaffViewsFromCloud = function () {
-        renderAtt();
-        sRender();
-        renderQuickQrButtons();
-      };
+      window.refreshStaffViewsFromCloud = function () { renderAtt(); sRender(); renderQuickQrButtons(); };
 
       on($('attTeacherSearch'), 'input', renderAtt);
       on($('attTeacherCsv'), 'click', function () {
@@ -1119,66 +1206,42 @@
         var outText = '', ok = true, detailText = '';
         var meta = [staff.role || 'Teacher', staff.subject || 'General', staff.period || 'Period -'].join(' • ');
         if (!row) {
-          logs.push({
-            date: today,
-            id: staff.id,
-            name: staff.name,
-            role: staff.role || 'Teacher',
-            subject: staff.subject || '-',
-            period: staff.period || '-',
-            time_in: now,
-            time_out: '',
-            status: 'Time In'
-          });
+          logs.push({ date: today, id: staff.id, name: staff.name, role: staff.role || 'Teacher', subject: staff.subject || '-', period: staff.period || '-', time_in: now, time_out: '', status: 'Time In' });
           outText = staff.name + ' — Time In: ' + now;
           detailText = 'Arrival recorded at ' + now + ' • ' + meta;
           msg('sdAttMsg', '✓ ' + outText + ' (' + meta + ')', 'ok');
         } else if (!row.time_out) {
           var dur = calcDuration(row.time_in, now);
-          row.time_out = now;
-          row.status = 'Completed';
+          row.time_out = now; row.status = 'Completed';
           outText = staff.name + ' — Time Out: ' + now;
           detailText = 'In: ' + row.time_in + ' • Out: ' + now + ' • Duration: ' + dur + ' • ' + meta;
           msg('sdAttMsg', '✓ ' + outText + ' (' + detailText + ')', 'ok');
         } else {
           outText = staff.name + ' already checked out today.';
           detailText = 'In: ' + row.time_in + ' • Out: ' + row.time_out + ' • ' + meta;
-          msg('sdAttMsg', outText, '');
-          ok = false;
+          msg('sdAttMsg', outText, ''); ok = false;
         }
-        setRows(ATT_KEY, logs);
-        renderAtt();
+        setRows(ATT_KEY, logs); renderAtt();
         pushStaffCloud('staff_att', logs, 'save').catch(function () {});
         return { ok: ok, text: outText, detail: detailText };
       };
 
-      on($('goFrontScanBtn'), 'click', function () {
-        setScanMode('auto');
-        selectView('scan');
-        startCamera();
-      });
+      on($('goFrontScanBtn'), 'click', function () { setScanMode('auto'); selectView('scan'); startCamera(); });
 
       on($('quickTeacherForm'), 'submit', function (e) {
         e.preventDefault();
         var id = $('qtId').value.trim().toUpperCase();
         var existing = getRows(DIR_KEY).find(function (x) { return String(x.id || '').toUpperCase() === id; });
         var entry = {
-          id: id,
-          name: $('qtName').value.trim(),
-          role: $('qtRole').value.trim() || 'Teacher',
-          subject: $('qtSub').value.trim() || '-',
-          period: $('qtPer').value.trim() || '-',
-          joining: (existing && existing.joining) || todayPkt(),
-          ending: (existing && existing.ending) || '',
-          salary: existing ? num(existing.salary) : 0,
-          status: (existing && existing.status) || 'Active'
+          id: id, name: $('qtName').value.trim(), role: $('qtRole').value.trim() || 'Teacher',
+          subject: $('qtSub').value.trim() || '-', period: $('qtPer').value.trim() || '-',
+          joining: (existing && existing.joining) || todayPkt(), ending: (existing && existing.ending) || '',
+          salary: existing ? num(existing.salary) : 0, status: (existing && existing.status) || 'Active'
         };
         var dir = getRows(DIR_KEY);
         var i = dir.findIndex(function (x) { return String(x.id || '').toUpperCase() === entry.id; });
         if (i > -1) dir[i] = entry; else dir.push(entry);
-        setRows(DIR_KEY, dir);
-        sRender();
-        renderQuickQrButtons();
+        setRows(DIR_KEY, dir); sRender(); renderQuickQrButtons();
         msg('qtMsg', 'Saved ' + entry.id + ' — QR ready. Syncing…', 'ok');
         pushStaffCloud('staff_dir', dir, 'save').then(function () {
           msg('qtMsg', 'Saved ' + entry.id + ' & synced to cloud.', 'ok');
@@ -1192,48 +1255,27 @@
         var rows = getRows(DIR_KEY);
         downloadCsv('teachers_staff.csv', ['id', 'name', 'role', 'subject', 'period', 'joining', 'ending', 'salary', 'status'], rows.map(function (r) { return [r.id, r.name, r.role, r.subject, r.period, r.joining, r.ending, r.salary, r.status]; }));
       });
-
       on($('sdTplBtn'), 'click', function () {
         downloadCsv('staff_template.csv', ['id', 'name', 'role', 'subject', 'period', 'joining', 'ending', 'salary', 'status'], [['STF-01', 'Ayesha Khan', 'Teacher', 'Math', 'Period 1', '2026-01-10', '', '25000', 'Active']]);
       });
-
       on($('sdCsvFile'), 'change', function (e) {
-        var file = e.target.files && e.target.files[0];
-        if (!file) return;
+        var file = e.target.files && e.target.files[0]; if (!file) return;
         var reader = new FileReader();
         reader.onload = function () {
           var lines = String(reader.result || '').split(/\r?\n/).filter(function (l) { return l.trim(); });
           if (lines.length < 2) { msg('sdMsg', 'CSV has no rows.', 'err'); return; }
           var dir = getRows(DIR_KEY), count = 0;
           for (var i = 1; i < lines.length; i++) {
-            var c = parseCsvLine(lines[i]);
-            var id = String(c[0] || '').trim().toUpperCase();
-            if (!id) continue;
+            var c = parseCsvLine(lines[i]); var id = String(c[0] || '').trim().toUpperCase(); if (!id) continue;
             var prev = dir.find(function (x) { return String(x.id || '').toUpperCase() === id; });
-            var entry = {
-              id: id,
-              name: c[1] || id,
-              role: c[2] || 'Teacher',
-              subject: c[3] || '-',
-              period: c[4] || '-',
-              joining: c[5] || '',
-              ending: c[6] || '',
-              salary: c[7] !== undefined && c[7] !== '' ? num(c[7]) : (prev ? num(prev.salary) : 0),
-              status: c[8] || 'Active'
-            };
+            var entry = { id: id, name: c[1] || id, role: c[2] || 'Teacher', subject: c[3] || '-', period: c[4] || '-', joining: c[5] || '', ending: c[6] || '', salary: c[7] !== undefined && c[7] !== '' ? num(c[7]) : (prev ? num(prev.salary) : 0), status: c[8] || 'Active' };
             var idx = dir.findIndex(function (x) { return String(x.id || '').toUpperCase() === id; });
-            if (idx > -1) dir[idx] = entry; else dir.push(entry);
-            count++;
+            if (idx > -1) dir[idx] = entry; else dir.push(entry); count++;
           }
-          setRows(DIR_KEY, dir);
-          msg('sdMsg', 'Imported ' + count + ' staff records. Syncing…', 'ok');
-          sRender();
-          renderQuickQrButtons();
-          pushStaffCloud('staff_dir', dir, 'save').then(function () {
-            msg('sdMsg', 'Imported ' + count + ' staff records & synced to cloud.', 'ok');
-          }).catch(function () {
-            msg('sdMsg', 'Imported ' + count + ' locally (cloud sync pending).', 'err');
-          });
+          setRows(DIR_KEY, dir); msg('sdMsg', 'Imported ' + count + ' staff records. Syncing…', 'ok');
+          sRender(); renderQuickQrButtons();
+          pushStaffCloud('staff_dir', dir, 'save').then(function () { msg('sdMsg', 'Imported ' + count + ' staff records & synced to cloud.', 'ok'); })
+            .catch(function () { msg('sdMsg', 'Imported ' + count + ' locally (cloud sync pending).', 'err'); });
           e.target.value = '';
         };
         reader.readAsText(file);
@@ -1243,9 +1285,7 @@
       on($('sqPrint'), 'click', function () { window.print(); });
       on($('sqDelete'), 'click', function () { deleteTeacherById(currentModalId); });
 
-      renderAtt();
-      sRender();
-      renderQuickQrButtons();
+      renderAtt(); sRender(); renderQuickQrButtons();
     })();
 
     var loaders = { attendance: aLoad, fees: fLoad, parents: pLoad, staff: sLoad };
